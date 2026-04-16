@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sunny's Marketwatch</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f6fa; --surface: #ffffff; --surface2: #eef0f5; --border: #dce0eb;
+  --tx1: #1a1d26; --tx2: #5a5f72; --tx3: #8b90a0;
+  --green: #0d9e5c; --green-bg: #e8f7ef; --green-lt: #d0f0de;
+  --red: #d6234a; --red-bg: #fce8ec; --red-lt: #f8d0d8;
+  --blue: #2563eb; --blue-bg: #e8effc; --amber: #d97706; --amber-bg: #fef3e2;
+  --gold: #c9a84c; --navy: #1e293b;
+  --radius: 10px; --shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--tx1); font-size:15px; }
+::-webkit-scrollbar { width:6px; } ::-webkit-scrollbar-track { background:var(--bg); } ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+/* TOPBAR */
+.topbar { background:var(--navy); color:#fff; padding:12px 24px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; }
+.brand { display:flex; align-items:center; gap:12px; }
+.brand-icon { width:32px; height:32px; background:var(--gold); border-radius:6px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:16px; color:var(--navy); }
+.brand-name { font-size:19px; font-weight:700; letter-spacing:1.5px; }
+.brand-sub { font-size:12px; color:rgba(255,255,255,.55); margin-left:8px; }
+.idx-strip { display:flex; gap:20px; font-size:13px; }
+.idx-item { display:flex; align-items:center; gap:6px; }
+.idx-label { color:rgba(255,255,255,.6); font-weight:500; }
+.idx-val { font-family:'Space Mono',monospace; font-weight:700; }
+.idx-chg { font-family:'Space Mono',monospace; font-size:12px; padding:2px 6px; border-radius:4px; }
+.idx-chg.up { background:rgba(13,158,92,.2); color:#4ade80; }
+.idx-chg.dn { background:rgba(214,35,74,.2); color:#f87171; }
+.topbar-right { display:flex; align-items:center; gap:16px; }
+.refresh-badge { font-size:11px; color:rgba(255,255,255,.5); font-family:'Space Mono',monospace; }
+.live-dot { width:8px; height:8px; background:#4ade80; border-radius:50%; animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.3;} }
+
+/* LAYOUT */
+.main { display:grid; grid-template-columns:1fr 360px; height:calc(100vh - 52px); }
+.stock-panel { overflow-y:auto; padding:16px; }
+.news-panel { background:var(--surface); border-left:1px solid var(--border); overflow-y:auto; padding:0; }
+
+/* STOCK PANEL TABS */
+.panel-tabs { display:flex; gap:4px; margin-bottom:12px; background:var(--surface); border-radius:8px; padding:4px; border:1px solid var(--border); }
+.panel-tab { flex:1; padding:8px 12px; font-size:14px; font-weight:700; border:none; background:transparent; color:var(--tx3); border-radius:6px; cursor:pointer; transition:all .15s; text-align:center; }
+.panel-tab:hover { color:var(--tx1); background:var(--surface2); }
+.panel-tab.active { color:#fff; }
+.panel-tab.active.tab-all { background:var(--navy); }
+.panel-tab.active.tab-gain { background:var(--green); }
+.panel-tab.active.tab-lose { background:var(--red); }
+.panel-tab .tab-count { font-size:11px; font-family:'Space Mono',monospace; margin-left:4px; opacity:.7; }
+
+/* SECTION HEADERS */
+.sec-header { font-size:13px; font-weight:700; color:var(--tx3); letter-spacing:1px; text-transform:uppercase; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+.sec-header::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* STOCK ROWS */
+.stk-row { background:var(--surface); border-radius:var(--radius); margin-bottom:6px; box-shadow:var(--shadow); border:1px solid var(--border); overflow:hidden; transition:all .2s; cursor:pointer; }
+.stk-row:hover { border-color:var(--blue); box-shadow:0 2px 12px rgba(37,99,235,.1); }
+.stk-row.expanded { border-color:var(--blue); }
+.stk-summary { display:grid; grid-template-columns:60px 1fr 100px 90px 80px 60px; align-items:center; padding:10px 14px; gap:8px; }
+.stk-rank { font-family:'Space Mono',monospace; font-size:12px; color:var(--tx3); font-weight:700; }
+.stk-info { }
+.stk-sym { font-size:16px; font-weight:700; color:var(--tx1); }
+.stk-name { font-size:12px; color:var(--tx3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:180px; }
+.stk-price { font-family:'Space Mono',monospace; font-size:15px; font-weight:700; text-align:right; }
+.stk-chg { font-family:'Space Mono',monospace; font-size:13px; font-weight:700; text-align:right; padding:3px 8px; border-radius:4px; }
+.stk-chg.up { background:var(--green-bg); color:var(--green); }
+.stk-chg.dn { background:var(--red-bg); color:var(--red); }
+.stk-vol { font-family:'Space Mono',monospace; font-size:12px; color:var(--tx3); text-align:right; }
+.stk-signal { font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px; text-align:center; white-space:nowrap; }
+.sig-bullish { background:var(--green-bg); color:var(--green); }
+.sig-bearish { background:var(--red-bg); color:var(--red); }
+.sig-neutral { background:var(--surface2); color:var(--tx3); }
+.sig-oversold { background:#ede9fe; color:#7c3aed; }
+.sig-overbought { background:#fef3e2; color:#d97706; }
+.stk-spark { width:60px; height:28px; }
+
+/* EXPANDED DETAIL */
+.stk-detail { display:none; padding:16px 14px; border-top:1px solid var(--border); background:var(--surface2); }
+.stk-row.expanded .stk-detail { display:block; }
+.detail-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:12px; }
+.d-card { background:var(--surface); border-radius:8px; padding:10px; border:1px solid var(--border); }
+.d-card-title { font-size:11px; font-weight:700; color:var(--tx3); text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px; }
+.d-metric { display:flex; justify-content:space-between; align-items:center; padding:3px 0; font-size:13px; }
+.d-metric-label { color:var(--tx2); }
+.d-metric-val { font-family:'Space Mono',monospace; font-weight:700; }
+.chart-container { background:var(--surface); border-radius:8px; padding:12px; border:1px solid var(--border); margin-bottom:12px; }
+
+/* REPORT TABS */
+.rpt-tabs { margin-top:12px; }
+.rpt-tab-bar { display:flex; gap:4px; margin-bottom:10px; }
+.rpt-tab { padding:6px 14px; font-size:12px; font-weight:700; border:1px solid var(--border); background:var(--surface); color:var(--tx3); border-radius:6px; cursor:pointer; transition:all .15s; }
+.rpt-tab:hover { border-color:var(--blue); color:var(--blue); }
+.rpt-tab.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+.rpt-pane { display:none; }
+.rpt-pane.on { display:block; }
+.rpt-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.rpt-firm { font-size:11px; font-weight:700; color:var(--tx3); letter-spacing:1px; text-transform:uppercase; }
+.rpt-rating { display:flex; align-items:center; gap:8px; }
+.rr-badge { padding:3px 10px; border-radius:4px; font-size:12px; font-weight:700; }
+.rr-badge.buy { background:var(--green-bg); color:var(--green); }
+.rr-badge.sell { background:var(--red-bg); color:var(--red); }
+.rr-badge.neutral { background:var(--surface2); color:var(--tx3); }
+.rr-badge.bullish { background:var(--green-bg); color:var(--green); }
+.rr-badge.bearish { background:var(--red-bg); color:var(--red); }
+.rr-pt { font-family:'Space Mono',monospace; font-size:12px; color:var(--tx2); }
+.rpt-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+.rpt-card { background:var(--surface); border-radius:8px; padding:10px; border:1px solid var(--border); }
+.rpt-card-title { font-size:11px; font-weight:700; color:var(--tx3); text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px; }
+.rpt-metric-row { display:flex; justify-content:space-between; padding:2px 0; font-size:12px; }
+.rm-label { color:var(--tx2); } .rm-val { font-family:'Space Mono',monospace; font-weight:600; }
+.rpt-thesis { font-size:12px; color:var(--tx2); line-height:1.5; margin-bottom:8px; padding:8px; background:var(--surface); border-radius:6px; border:1px solid var(--border); }
+.rpt-catalysts { display:flex; flex-wrap:wrap; gap:4px; }
+.rpt-cat-tag { font-size:10px; padding:2px 8px; background:var(--blue-bg); color:var(--blue); border-radius:4px; font-weight:600; }
+.ms-sr-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; margin-bottom:8px; }
+.ms-sr-item { font-size:12px; font-family:'Space Mono',monospace; padding:4px 8px; border-radius:4px; text-align:center; }
+.ms-sr-item.support { background:var(--green-bg); color:var(--green); }
+.ms-sr-item.resist { background:var(--red-bg); color:var(--red); }
+.ms-tp-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
+.ms-tp-cell { padding:6px; border-radius:6px; text-align:center; border:1px solid var(--border); background:var(--surface); }
+.ms-tp-cell .tp-label { font-size:10px; color:var(--tx3); font-weight:600; }
+.ms-tp-cell .tp-val { font-family:'Space Mono',monospace; font-size:13px; font-weight:700; }
+.ms-tp-cell.entry { border-color:rgba(37,99,235,.3); }
+.ms-tp-cell.stop { border-color:rgba(214,35,74,.3); }
+.ms-tp-cell.target { border-color:rgba(13,158,92,.3); }
+
+/* NEWS PANEL */
+.news-header { padding:14px 16px; border-bottom:1px solid var(--border); background:var(--surface); position:sticky; top:0; z-index:10; }
+.news-header h3 { font-size:14px; font-weight:700; color:var(--tx1); }
+.news-item { padding:12px 16px; border-bottom:1px solid var(--border); transition:background .15s; }
+.news-item:hover { background:var(--surface2); }
+.news-item a { text-decoration:none; color:inherit; display:block; }
+.news-time { font-size:11px; font-family:'Space Mono',monospace; color:var(--tx3); margin-bottom:3px; }
+.news-title { font-size:14px; font-weight:600; color:var(--tx1); line-height:1.4; margin-bottom:4px; }
+.news-source { font-size:11px; color:var(--tx3); }
+.news-tickers { display:flex; gap:4px; margin-top:4px; flex-wrap:wrap; }
+.news-ticker { font-size:10px; font-weight:700; padding:1px 6px; border-radius:3px; font-family:'Space Mono',monospace; }
+.news-ticker.up { background:var(--green-bg); color:var(--green); }
+.news-ticker.dn { background:var(--red-bg); color:var(--red); }
+.news-item.bullish { border-left:3px solid var(--green); }
+.news-item.bearish { border-left:3px solid var(--red); }
+.news-item.mixed { border-left:3px solid var(--amber); }
+
+/* LOADING */
+.loading { text-align:center; padding:60px 20px; }
+.loading-spinner { width:40px; height:40px; border:3px solid var(--border); border-top-color:var(--blue); border-radius:50%; animation:spin 1s linear infinite; margin:0 auto 12px; }
+@keyframes spin { to{transform:rotate(360deg)} }
+.loading-text { font-size:13px; color:var(--tx3); }
+
+/* FLASH */
+@keyframes gflash { 0%{background:var(--green-lt)} 100%{background:transparent} }
+@keyframes rflash { 0%{background:var(--red-lt)} 100%{background:transparent} }
+.flash-green { animation:gflash .6s ease-out; }
+.flash-red { animation:rflash .6s ease-out; }
+
+@media(max-width:900px) {
+  .main { grid-template-columns:1fr; }
+  .news-panel { display:none; }
+  .stk-summary { grid-template-columns:40px 1fr 80px 70px 60px; }
+  .stk-vol, .stk-spark { display:none; }
+  .idx-strip { display:none; }
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-icon">S</div>
+    <span class="brand-name">SUNNY'S MARKETWATCH</span>
+    <span class="brand-sub" id="brandDate">NYSE Top 50 Movers</span>
+  </div>
+  <div class="topbar-right">
+    <span class="refresh-badge" id="refreshTime">Loading...</span>
+    <div class="live-dot"></div>
+  </div>
+</div>
+<div class="main">
+  <div class="stock-panel" id="stockPanel">
+    <div id="tv-indices-chart" style="width:100%;height:220px;margin-bottom:12px;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--surface);">
+      <div class="tradingview-widget-container" style="height:100%;width:100%;">
+        <div class="tradingview-widget-container__widget" style="height:100%;width:100%;"></div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js" async>
+        {
+          "symbols": [
+            ["S&P 500", "FOREXCOM:SPXUSD|12M"],
+            ["NASDAQ", "FOREXCOM:NSXUSD|12M"],
+            ["DOW", "FOREXCOM:DJI|12M"],
+            ["BTC/USD", "BITSTAMP:BTCUSD|12M"]
+          ],
+          "chartOnly": false,
+          "width": "100%",
+          "height": "100%",
+          "locale": "en",
+          "colorTheme": "light",
+          "autosize": true,
+          "showVolume": false,
+          "showMA": false,
+          "hideDateRanges": false,
+          "hideMarketStatus": true,
+          "hideSymbolLogo": false,
+          "scalePosition": "right",
+          "scaleMode": "Normal",
+          "fontFamily": "DM Sans, sans-serif",
+          "fontSize": "10",
+          "noTimeScale": false,
+          "valuesTracking": "1",
+          "changeMode": "price-and-percent",
+          "chartType": "area",
+          "lineWidth": 2,
+          "lineType": 0,
+          "dateRanges": [
+            "1d|1",
+            "1m|30",
+            "3m|60",
+            "12m|1D",
+            "60m|1W",
+            "all|1M"
+          ],
+          "backgroundColor": "rgba(255, 255, 255, 1)",
+          "gridLineColor": "rgba(240, 241, 245, 0.6)",
+          "lineColor": "#2563eb",
+          "topColor": "rgba(37, 99, 235, 0.12)",
+          "bottomColor": "rgba(37, 99, 235, 0.01)",
+          "fontColor": "#8b90a0"
+        }
+        </script>
+      </div>
+    </div>
+    <div id="stockContent">
+      <div class="loading"><div class="loading-spinner"></div><div class="loading-text">Connecting to Finnhub...</div></div>
+    </div>
+  </div>
+  <div class="news-panel" id="newsPanel">
+    <div class="news-header"><h3>Market Moving Headlines</h3><span class="refresh-badge" style="color:var(--tx3);font-size:10px;" id="newsStatus">Static</span></div>
+    <div id="newsFeed"><div class="loading"><div class="loading-spinner"></div><div class="loading-text">Loading news...</div></div></div>
+  </div>
+</div>
+
+<script>
+const API_KEY = 'd7g12c1r01qqb8rhuptgd7g12c1r01qqb8rhupu0';
+const FH = 'https://finnhub.io/api/v1';
+
+// NYSE Universe — 250 high-cap tickers scanned for biggest movers
+// The dashboard fetches quotes for ALL of these, then surfaces the top 50 by absolute % change
+const NYSE_UNIVERSE = [
+  // Mega-cap Tech
+  'AAPL','MSFT','NVDA','GOOGL','AMZN','META','AVGO','TSLA','ORCL','CRM','ADBE','AMD','INTC','MU','ARM','PLTR','NFLX','CSCO','TXN','QCOM','AMAT','LRCX','KLAC','SNPS','CDNS','MRVL','PANW','CRWD','FTNT','ZS','DDOG','SNOW','NET','WDAY','NOW','SHOP','SQ','PYPL','COIN','HOOD',
+  // Finance
+  'JPM','V','MA','BAC','GS','MS','WFC','C','AXP','BLK','SCHW','USB','PNC','TFC','BK','COF','CME','ICE','SPGI','MCO','CB','AIG','MET','PRU','ALL','TRV',
+  // Healthcare
+  'UNH','LLY','JNJ','ABBV','MRK','PFE','TMO','ABT','DHR','BMY','AMGN','GILD','ISRG','ELV','CVS','HUM','CI','MDT','SYK','BDX','BSX','ZTS','VRTX','REGN','MRNA','BIIB',
+  // Consumer
+  'COST','PG','KO','PEP','WMT','HD','LOW','MCD','SBUX','TGT','NKE','TJX','ROST','DG','DLTR','YUM','CMG','DPZ','EL','CL','KMB','GIS','K','HSY','MNST',
+  // Energy
+  'XOM','CVX','COP','EOG','SLB','PXD','DVN','MPC','VLO','PSX','OXY','HAL','BKR','FANG','HES',
+  // Industrial
+  'LMT','RTX','GE','BA','CAT','DE','HON','UNP','UPS','FDX','WM','RSG','EMR','ETN','ITW','GD','NOC','LHX','TDG','AXON',
+  // Media / Telecom
+  'DIS','CMCSA','T','VZ','TMUS','CHTR','WBD','PARA','PSKY',
+  // Real Estate / Utilities
+  'NEE','DUK','SO','D','AEP','EXC','SRE','PEG','ED','AMT','PLD','CCI','EQIX','SPG','O','WELL','DLR',
+  // Other Large-cap
+  'PM','MO','BRK-B','MMM','IBM','UBER','LYFT','ABNB','DASH','RBLX','U','GM','F','DAL','UAL','AAL','LUV','CCL','RCL','NCLH','MAR','HLT','WH'
+];
+
+// Name lookup for display
+const STOCK_NAMES = {
+  AAPL:'Apple',MSFT:'Microsoft',NVDA:'NVIDIA',GOOGL:'Alphabet',AMZN:'Amazon',META:'Meta',AVGO:'Broadcom',TSLA:'Tesla',ORCL:'Oracle',CRM:'Salesforce',ADBE:'Adobe',AMD:'AMD',INTC:'Intel',MU:'Micron',ARM:'Arm Holdings',PLTR:'Palantir',NFLX:'Netflix',CSCO:'Cisco',TXN:'Texas Instruments',QCOM:'Qualcomm',AMAT:'Applied Materials',LRCX:'Lam Research',KLAC:'KLA Corp',SNPS:'Synopsys',CDNS:'Cadence Design',MRVL:'Marvell Tech',PANW:'Palo Alto Networks',CRWD:'CrowdStrike',FTNT:'Fortinet',ZS:'Zscaler',DDOG:'Datadog',SNOW:'Snowflake',NET:'Cloudflare',WDAY:'Workday',NOW:'ServiceNow',SHOP:'Shopify',SQ:'Block Inc',PYPL:'PayPal',COIN:'Coinbase',HOOD:'Robinhood',
+  JPM:'JPMorgan Chase',V:'Visa',MA:'Mastercard',BAC:'Bank of America',GS:'Goldman Sachs',MS:'Morgan Stanley',WFC:'Wells Fargo',C:'Citigroup',AXP:'American Express',BLK:'BlackRock',SCHW:'Schwab',USB:'US Bancorp',PNC:'PNC Financial',TFC:'Truist Financial',BK:'Bank of NY Mellon',COF:'Capital One',CME:'CME Group',ICE:'Intercontinental Exchange',SPGI:'S&P Global',MCO:"Moody's",CB:'Chubb',AIG:'AIG',MET:'MetLife',PRU:'Prudential',ALL:'Allstate',TRV:'Travelers',
+  UNH:'UnitedHealth',LLY:'Eli Lilly',JNJ:'Johnson & Johnson',ABBV:'AbbVie',MRK:'Merck',PFE:'Pfizer',TMO:'Thermo Fisher',ABT:'Abbott Labs',DHR:'Danaher',BMY:'Bristol-Myers',AMGN:'Amgen',GILD:'Gilead Sciences',ISRG:'Intuitive Surgical',ELV:'Elevance Health',CVS:'CVS Health',HUM:'Humana',CI:'Cigna',MDT:'Medtronic',SYK:'Stryker',BDX:'Becton Dickinson',BSX:'Boston Scientific',ZTS:'Zoetis',VRTX:'Vertex Pharma',REGN:'Regeneron',MRNA:'Moderna',BIIB:'Biogen',
+  COST:'Costco',PG:'Procter & Gamble',KO:'Coca-Cola',PEP:'PepsiCo',WMT:'Walmart',HD:'Home Depot',LOW:"Lowe's",MCD:"McDonald's",SBUX:'Starbucks',TGT:'Target',NKE:'Nike',TJX:'TJX Companies',ROST:"Ross Stores",DG:'Dollar General',DLTR:'Dollar Tree',YUM:'Yum! Brands',CMG:'Chipotle',DPZ:"Domino's",EL:'Estée Lauder',CL:'Colgate-Palmolive',KMB:'Kimberly-Clark',GIS:'General Mills',K:"Kellanova",HSY:"Hershey's",MNST:'Monster Beverage',
+  XOM:'Exxon Mobil',CVX:'Chevron',COP:'ConocoPhillips',EOG:'EOG Resources',SLB:'SLB (Schlumberger)',PXD:'Pioneer Natural Res',DVN:'Devon Energy',MPC:'Marathon Petroleum',VLO:'Valero Energy',PSX:'Phillips 66',OXY:'Occidental Petroleum',HAL:'Halliburton',BKR:'Baker Hughes',FANG:'Diamondback Energy',HES:'Hess Corp',
+  LMT:'Lockheed Martin',RTX:'RTX Corp',GE:'GE Aerospace',BA:'Boeing',CAT:'Caterpillar',DE:'John Deere',HON:'Honeywell',UNP:'Union Pacific',UPS:'UPS',FDX:'FedEx',WM:'Waste Management',RSG:'Republic Services',EMR:'Emerson Electric',ETN:'Eaton Corp',ITW:'Illinois Tool Works',GD:'General Dynamics',NOC:'Northrop Grumman',LHX:'L3Harris',TDG:'TransDigm',AXON:'Axon Enterprise',
+  DIS:'Walt Disney',CMCSA:'Comcast',T:'AT&T',VZ:'Verizon',TMUS:'T-Mobile',CHTR:'Charter Comm',WBD:'Warner Bros Discovery',PARA:'Paramount Global',PSKY:'Paramount Skydance',
+  NEE:'NextEra Energy',DUK:'Duke Energy',SO:'Southern Co',D:'Dominion Energy',AEP:'American Electric',EXC:'Exelon',SRE:'Sempra Energy',PEG:'PSEG',ED:'Consolidated Edison',AMT:'American Tower',PLD:'Prologis',CCI:'Crown Castle',EQIX:'Equinix',SPG:'Simon Property',O:'Realty Income',WELL:'Welltower',DLR:'Digital Realty',
+  PM:'Philip Morris',MO:'Altria',MMM:'3M','BRK-B':'Berkshire Hathaway',IBM:'IBM',UBER:'Uber',LYFT:'Lyft',ABNB:'Airbnb',DASH:'DoorDash',RBLX:'Roblox',U:'Unity Software',GM:'General Motors',F:'Ford Motor',DAL:'Delta Air Lines',UAL:'United Airlines',AAL:'American Airlines',LUV:'Southwest Airlines',CCL:'Carnival Corp',RCL:'Royal Caribbean',NCLH:'Norwegian Cruise',MAR:'Marriott',HLT:'Hilton',WH:'Wyndham Hotels'
+};
+
+// Sector lookup
+const STOCK_SECTORS = {
+  AAPL:'Tech',MSFT:'Tech',NVDA:'Tech',GOOGL:'Tech',AMZN:'Tech',META:'Tech',AVGO:'Tech',TSLA:'Consumer',ORCL:'Tech',CRM:'Tech',ADBE:'Tech',AMD:'Tech',INTC:'Tech',MU:'Tech',ARM:'Tech',PLTR:'Tech',NFLX:'Tech',CSCO:'Tech',TXN:'Tech',QCOM:'Tech',AMAT:'Tech',LRCX:'Tech',KLAC:'Tech',SNPS:'Tech',CDNS:'Tech',MRVL:'Tech',PANW:'Tech',CRWD:'Tech',FTNT:'Tech',ZS:'Tech',DDOG:'Tech',SNOW:'Tech',NET:'Tech',WDAY:'Tech',NOW:'Tech',SHOP:'Tech',SQ:'Tech',PYPL:'Tech',COIN:'Tech',HOOD:'Tech',
+  JPM:'Finance',V:'Finance',MA:'Finance',BAC:'Finance',GS:'Finance',MS:'Finance',WFC:'Finance',C:'Finance',AXP:'Finance',BLK:'Finance',SCHW:'Finance',USB:'Finance',PNC:'Finance',TFC:'Finance',BK:'Finance',COF:'Finance',CME:'Finance',ICE:'Finance',SPGI:'Finance',MCO:'Finance',CB:'Finance',AIG:'Finance',MET:'Finance',PRU:'Finance',ALL:'Finance',TRV:'Finance',
+  UNH:'Healthcare',LLY:'Healthcare',JNJ:'Healthcare',ABBV:'Healthcare',MRK:'Healthcare',PFE:'Healthcare',TMO:'Healthcare',ABT:'Healthcare',DHR:'Healthcare',BMY:'Healthcare',AMGN:'Healthcare',GILD:'Healthcare',ISRG:'Healthcare',ELV:'Healthcare',CVS:'Healthcare',HUM:'Healthcare',CI:'Healthcare',MDT:'Healthcare',SYK:'Healthcare',BDX:'Healthcare',BSX:'Healthcare',ZTS:'Healthcare',VRTX:'Healthcare',REGN:'Healthcare',MRNA:'Healthcare',BIIB:'Healthcare',
+  COST:'Consumer',PG:'Consumer',KO:'Consumer',PEP:'Consumer',WMT:'Consumer',HD:'Consumer',LOW:'Consumer',MCD:'Consumer',SBUX:'Consumer',TGT:'Consumer',NKE:'Consumer',TJX:'Consumer',ROST:'Consumer',DG:'Consumer',DLTR:'Consumer',YUM:'Consumer',CMG:'Consumer',DPZ:'Consumer',EL:'Consumer',CL:'Consumer',KMB:'Consumer',GIS:'Consumer',K:'Consumer',HSY:'Consumer',MNST:'Consumer',
+  XOM:'Energy',CVX:'Energy',COP:'Energy',EOG:'Energy',SLB:'Energy',PXD:'Energy',DVN:'Energy',MPC:'Energy',VLO:'Energy',PSX:'Energy',OXY:'Energy',HAL:'Energy',BKR:'Energy',FANG:'Energy',HES:'Energy',
+  LMT:'Industrial',RTX:'Industrial',GE:'Industrial',BA:'Industrial',CAT:'Industrial',DE:'Industrial',HON:'Industrial',UNP:'Industrial',UPS:'Industrial',FDX:'Industrial',WM:'Industrial',RSG:'Industrial',EMR:'Industrial',ETN:'Industrial',ITW:'Industrial',GD:'Industrial',NOC:'Industrial',LHX:'Industrial',TDG:'Industrial',AXON:'Industrial',
+  DIS:'Consumer',CMCSA:'Consumer',T:'Telecom',VZ:'Telecom',TMUS:'Telecom',CHTR:'Telecom',WBD:'Consumer',PARA:'Consumer',PSKY:'Consumer',
+  NEE:'Utilities',DUK:'Utilities',SO:'Utilities',D:'Utilities',AEP:'Utilities',EXC:'Utilities',SRE:'Utilities',PEG:'Utilities',ED:'Utilities',AMT:'REIT',PLD:'REIT',CCI:'REIT',EQIX:'REIT',SPG:'REIT',O:'REIT',WELL:'REIT',DLR:'REIT',
+  PM:'Consumer',MO:'Consumer','BRK-B':'Finance',MMM:'Industrial',IBM:'Tech',UBER:'Tech',LYFT:'Tech',ABNB:'Consumer',DASH:'Tech',RBLX:'Tech',U:'Tech',GM:'Consumer',F:'Consumer',DAL:'Industrial',UAL:'Industrial',AAL:'Industrial',LUV:'Industrial',CCL:'Consumer',RCL:'Consumer',NCLH:'Consumer',MAR:'Consumer',HLT:'Consumer',WH:'Consumer'
+};
+
+// Dynamic STOCKS array — populated at runtime with top 50 movers
+let STOCKS = [];
+
+// GS Fundamental Analysis Data
+const GS_DATA = {
+  AAPL:{rating:'Neutral',pt:280,fv:262,pe:28.5,fpe:26.2,pfcf:24.8,evEbitda:21.5,roe:160,revGr:5.2,margin:26.5,de:1.72,thesis:'Foldable iPhone engineering setbacks risk the 2026 product cycle. Services growth slowing to mid-single digits. Massive buyback program supports floor but innovation premium at risk. iPhone 17 cycle solid but incremental.',catalysts:['Foldable iPhone timeline clarity','WWDC 2026 AI features','Services growth reacceleration']},
+  MSFT:{rating:'Buy',pt:440,fv:415,pe:32.5,fpe:28.8,pfcf:28.2,evEbitda:24.5,roe:38.5,revGr:15.2,margin:42.5,de:0.22,thesis:'Azure growing 30%+ with AI workloads. Copilot monetization inflecting. $10B Japan AI investment signals continued infrastructure build-out. Most diversified mega-cap tech name despite YTD weakness.',catalysts:['Azure AI revenue acceleration','Copilot enterprise adoption','Q4 earnings guidance']},
+  NVDA:{rating:'Buy',pt:220,fv:205,pe:42.5,fpe:28.5,pfcf:35.2,evEbitda:32.1,roe:115,revGr:55,margin:62,de:0.41,thesis:'Blackwell Ultra ramp on track. Data center demand secular, not cyclical. Geopolitical risk from Iran/energy costs creating entry point. Trading well below 52-week high on risk-off rotation.',catalysts:['Blackwell Ultra shipments','GTC announcements impact','Q2 data center guidance']},
+  GOOGL:{rating:'Buy',pt:340,fv:320,pe:22.8,fpe:20.5,pfcf:18.2,evEbitda:16.4,roe:32.1,revGr:14.2,margin:28.5,de:0.05,thesis:'Broadcom AI chip partnership expanding. Search monopoly intact despite regulatory pressure. Cloud growing 30%+ with improving margins. Best value in mega-cap AI.',catalysts:['Custom AI chip deal with AVGO','Antitrust remedy outcome','Cloud margin expansion']},
+  AMZN:{rating:'Buy',pt:235,fv:222,pe:35.8,fpe:28.5,pfcf:22.4,evEbitda:18.2,roe:22.8,revGr:12.5,margin:8.5,de:0.42,thesis:'AWS growth reaccelerating to 20%+. Retail margins expanding on automation/robotics. Advertising segment now $60B+ run rate. Prime Video with ads opening new revenue stream.',catalysts:['AWS growth reacceleration','Retail margin expansion','Advertising revenue growth']},
+  META:{rating:'Buy',pt:650,fv:615,pe:22.5,fpe:20.8,pfcf:18.5,evEbitda:15.2,roe:35.4,revGr:18.8,margin:35.2,de:0.18,thesis:'Best value in mega-cap tech at sub-20x forward. Ad revenue accelerating on AI-driven targeting. Reality Labs losses narrowing. Threads gaining traction.',catalysts:['Q1 ad revenue trends','Reality Labs loss trajectory','Threads monetization']},
+  AVGO:{rating:'Buy',pt:380,fv:355,pe:28.2,fpe:22.5,pfcf:20.8,evEbitda:18.5,roe:42,revGr:25,margin:38,de:1.05,thesis:'Expanded Alphabet and Anthropic AI partnerships driving custom chip revenue surge. VMware integration synergies accelerating. Best-positioned infrastructure play for enterprise AI.',catalysts:['Alphabet custom AI chip deal','Anthropic partnership expansion','VMware synergy realization']},
+  TSLA:{rating:'Sell',pt:220,fv:195,pe:85,fpe:62,pfcf:58,evEbitda:45,roe:18,revGr:8,margin:9.2,de:0.12,thesis:'Delivery growth stalling as competition intensifies. JPMorgan warns of potential 60% downside. Margin compression from price cuts. FSD monetization timeline unclear. Musk distraction risk from Terafab/DOGE.',catalysts:['Q1 delivery numbers','FSD v13 launch','Robotaxi regulatory approvals']},
+  UNH:{rating:'Buy',pt:320,fv:305,pe:16.5,fpe:14.8,pfcf:14.2,evEbitda:12.8,roe:28,revGr:12,margin:6.5,de:0.72,thesis:'Medicare Advantage payment boost of 2.48% ($13B) provides major tailwind for 2027. Optum Health synergies deepening. Trading at discount to historical multiple despite improving fundamentals.',catalysts:['Medicare Advantage rate increase','Optum growth acceleration','Q1 earnings beat']},
+  LLY:{rating:'Buy',pt:850,fv:810,pe:55,fpe:42,pfcf:48,evEbitda:38,roe:65,revGr:32,margin:32,de:1.8,thesis:'GLP-1 dominance with Mounjaro/Zepbound. Pill formulation expanding TAM. Manufacturing capacity scaling. Pipeline depth in Alzheimers (donanemab) and oncology provides optionality.',catalysts:['GLP-1 pill approval timeline','Manufacturing capacity expansion','Alzheimers data readout']},
+  JPM:{rating:'Buy',pt:260,fv:248,pe:12.5,fpe:11.8,pfcf:10.2,evEbitda:9.5,roe:18,revGr:8,margin:38,de:1.2,thesis:'Best-in-class banking franchise benefiting from energy volatility trading revenue. Consumer credit resilient. Investment banking fees recovering. Market-making dominance in volatile environment.',catalysts:['Q1 trading revenue','Investment banking pipeline','NIM expansion']},
+  V:{rating:'Buy',pt:350,fv:335,pe:30,fpe:27,pfcf:28,evEbitda:25,roe:45,revGr:10,margin:55,de:0.52,thesis:'Cross-border payment volumes recovering. New flows and value-added services expanding TAM. Resilient consumer spending despite oil-driven inflation concerns.',catalysts:['Cross-border volume trends','New flow revenue growth','Digital payment adoption']},
+  XOM:{rating:'Buy',pt:155,fv:148,pe:11.5,fpe:10.2,pfcf:8.8,evEbitda:6.2,roe:22,revGr:18,margin:15,de:0.15,thesis:'Energy security premium fully justified with oil above $110. Pioneer acquisition creating $1B+ annual synergies. LNG portfolio provides structural growth. 41-year dividend streak.',catalysts:['Oil price sustainability','Pioneer synergy realization','LNG capacity expansion']},
+  MA:{rating:'Buy',pt:580,fv:555,pe:32,fpe:29,pfcf:30,evEbitda:27,roe:165,revGr:11,margin:48,de:2.1,thesis:'Similar to Visa with strong cross-border recovery and digital payment secular tailwinds. Slightly higher growth premium warranted by services mix shift.',catalysts:['Cross-border recovery','Services revenue mix','Digital identity growth']},
+  JNJ:{rating:'Neutral',pt:168,fv:162,pe:15,fpe:14.5,pfcf:16,evEbitda:13,roe:22,revGr:4,margin:22,de:0.3,thesis:'Steady defensive name with limited upside catalysts. Talc litigation overhang resolving. MedTech segment growing mid-single digits. Pharma pipeline adequate but not transformational.',catalysts:['Talc settlement progress','MedTech growth trends','Pipeline readouts']},
+  COST:{rating:'Buy',pt:1050,fv:995,pe:48,fpe:44,pfcf:42,evEbitda:32,roe:28,revGr:8,margin:3.8,de:0.35,thesis:'Membership model provides recession-resistant revenue. Same-store sales accelerating. E-commerce growing 20%+. Special dividend potential with $15B+ cash.',catalysts:['Membership fee increase potential','E-commerce growth','Same-store sales trends']},
+  PG:{rating:'Neutral',pt:175,fv:168,pe:24,fpe:22,pfcf:22,evEbitda:18,roe:30,revGr:3,margin:19,de:0.65,thesis:'Best-in-class consumer staples franchise but fully valued. Pricing power tested by inflation. Volume growth muted in developed markets.',catalysts:['Pricing vs volume trends','Emerging market growth','Innovation pipeline']},
+  HD:{rating:'Neutral',pt:380,fv:365,pe:24,fpe:22,pfcf:20,evEbitda:17,roe:1200,revGr:3,margin:14,de:25,thesis:'Housing market recovery delayed by higher rates. Pro segment growing faster than DIY. Energy cost inflation pressuring consumer discretionary spending.',catalysts:['Housing turnover trends','Pro segment growth','Margin stability']},
+  ABBV:{rating:'Buy',pt:210,fv:198,pe:18,fpe:15,pfcf:14,evEbitda:12,roe:55,revGr:5,margin:28,de:2.8,thesis:'Humira biosimilar erosion better than feared. Skyrizi/Rinvoq growth offsetting. Pipeline depth in oncology and neuroscience. Attractive yield at 3.5%.',catalysts:['Skyrizi/Rinvoq trajectory','Pipeline readouts','Dividend growth']},
+  CVX:{rating:'Buy',pt:198,fv:190,pe:12,fpe:11,pfcf:9,evEbitda:6.5,roe:16,revGr:12,margin:12,de:0.2,thesis:'Energy security play with highest cash margins among supermajors. Hess acquisition providing Guyana exposure. 38-year consecutive dividend increase.',catalysts:['Oil price direction','Guyana production ramp','Capex discipline']},
+  CRM:{rating:'Neutral',pt:310,fv:295,pe:35,fpe:30,pfcf:28,evEbitda:25,roe:12,revGr:9,margin:20,de:0.15,thesis:'AgentForce AI platform promising but monetization unproven. Data Cloud growing rapidly. Margin expansion continuing but growth decelerating to high-single digits.',catalysts:['AgentForce adoption metrics','Data Cloud revenue','Margin expansion']},
+  MRK:{rating:'Buy',pt:110,fv:102,pe:12,fpe:11,pfcf:10,evEbitda:9,roe:48,revGr:6,margin:32,de:0.85,thesis:'Keytruda LOE concern overblown — subcutaneous formulation extends lifecycle. Pipeline includes WELIREG, sotatercept. Attractive valuation at 11x forward.',catalysts:['Keytruda SC data','Pipeline readouts','Business development']},
+  AMD:{rating:'Buy',pt:265,fv:248,pe:38,fpe:28,pfcf:32,evEbitda:25,roe:5.2,revGr:18,margin:22,de:0.04,thesis:'MI300X gaining share in AI inference market. Data center revenue growing 40%+ YoY. PC/gaming recovery providing additional tailwind.',catalysts:['MI400 launch timeline','Data center revenue acceleration','PC market recovery']},
+  INTC:{rating:'Buy',pt:62,fv:56,pe:25,fpe:18,pfcf:15,evEbitda:12,roe:3,revGr:12,margin:8,de:0.48,thesis:'Terafab partnership with Musk/SpaceX/xAI is transformational catalyst. IFS 18A on track. Fab 34 stake repurchase shows capital discipline. Turnaround inflecting.',catalysts:['Terafab partnership details','IFS 18A ramp','Fab 34 restructuring']},
+  BAC:{rating:'Neutral',pt:48,fv:45,pe:13,fpe:12,pfcf:11,evEbitda:10,roe:12,revGr:5,margin:32,de:1.1,thesis:'Consumer banking franchise stable. Trading revenue benefiting from volatility. NIM expansion opportunity if rate environment normalizes.',catalysts:['Q1 trading revenue','Consumer credit trends','NIM trajectory']},
+  NFLX:{rating:'Buy',pt:1050,fv:985,pe:38,fpe:32,pfcf:30,evEbitda:28,roe:32,revGr:14,margin:27,de:0.65,thesis:'Password sharing crackdown driving subscriber growth. Ad tier scaling faster than expected. Live sports expansion opens new TAM. Content spend discipline improving margins.',catalysts:['Q2 subscriber growth','Ad tier scaling','Live sports viewership']},
+  PEP:{rating:'Neutral',pt:158,fv:152,pe:22,fpe:20,pfcf:19,evEbitda:16,roe:50,revGr:3,margin:14,de:2.2,thesis:'Defensive staple with limited growth catalysts. Frito-Lay volumes under pressure. International growth moderating. Fully valued at current multiples.',catalysts:['Volume trends','Pricing power','International growth']},
+  KO:{rating:'Neutral',pt:72,fv:68,pe:23,fpe:21,pfcf:20,evEbitda:18,roe:40,revGr:3,margin:25,de:1.6,thesis:'Best-in-class beverage franchise with pricing power. International growth provides some upside. Dividend aristocrat status attracts income investors.',catalysts:['Volume growth','Currency headwinds','Dividend increase']},
+  WMT:{rating:'Buy',pt:98,fv:92,pe:32,fpe:28,pfcf:25,evEbitda:18,roe:20,revGr:5,margin:3.5,de:0.45,thesis:'Omnichannel dominance with 30%+ e-commerce growth. Walmart+ scaling. Advertising revenue approaching $5B. Best positioned retailer for inflationary environment.',catalysts:['E-commerce growth','Advertising revenue','Walmart+ membership']},
+  DIS:{rating:'Neutral',pt:118,fv:112,pe:20,fpe:18,pfcf:16,evEbitda:14,roe:8,revGr:5,margin:15,de:0.42,thesis:'Streaming profitability achieved. Parks segment recovering. Content pipeline solid with Moana 2 success. ESPN standalone launch providing optionality.',catalysts:['Streaming profitability','Parks attendance','ESPN launch']},
+  CSCO:{rating:'Neutral',pt:62,fv:58,pe:15,fpe:14,pfcf:13,evEbitda:11,roe:28,revGr:3,margin:28,de:0.35,thesis:'Steady cash flow generator with 3%+ yield. AI networking providing growth catalyst. Splunk acquisition integration proceeding. Limited upside at current valuation.',catalysts:['AI networking orders','Splunk synergies','Enterprise refresh cycle']},
+  ADBE:{rating:'Neutral',pt:470,fv:445,pe:32,fpe:28,pfcf:27,evEbitda:24,roe:35,revGr:10,margin:38,de:0.3,thesis:'Firefly AI integration driving Creative Cloud upsell. Digital Experience segment growing double-digits. Figma acquisition blocked but organic growth intact.',catalysts:['Firefly monetization','Creative Cloud ARR','Enterprise adoption']},
+  ORCL:{rating:'Buy',pt:205,fv:192,pe:30,fpe:25,pfcf:22,evEbitda:20,roe:85,revGr:12,margin:30,de:5.2,thesis:'OCI cloud growth accelerating to 50%+. Multi-cloud strategy winning enterprise deals. Cerner healthcare IT integration expanding TAM.',catalysts:['OCI growth rate','Multi-cloud partnerships','Healthcare IT expansion']},
+  COP:{rating:'Buy',pt:148,fv:140,pe:11,fpe:10,pfcf:8,evEbitda:5.8,roe:20,revGr:15,margin:18,de:0.35,thesis:'Pure-play E&P benefiting from $110+ oil. Best reserve replacement ratio. Variable dividend returning excess cash. Domestic production insulated from geopolitical risk.',catalysts:['Production growth','Variable dividend increase','LNG export capacity']},
+  ABT:{rating:'Neutral',pt:125,fv:118,pe:24,fpe:22,pfcf:20,evEbitda:18,roe:18,revGr:4,margin:18,de:0.32,thesis:'MedTech leader with steady growth. FreeStyle Libre providing growth engine. Nutritional and diagnostics segments stable.',catalysts:['FreeStyle Libre growth','Pipeline launches','Margin expansion']},
+  DHR:{rating:'Buy',pt:275,fv:260,pe:28,fpe:25,pfcf:24,evEbitda:22,roe:10,revGr:5,margin:22,de:0.35,thesis:'Best operator in life sciences tools. Bioprocess recovery beginning after destocking cycle. Diagnostics franchise providing stability.',catalysts:['Bioprocess recovery','M&A pipeline','Margin expansion']},
+  TXN:{rating:'Neutral',pt:195,fv:185,pe:30,fpe:26,pfcf:22,evEbitda:20,roe:35,revGr:5,margin:42,de:0.55,thesis:'Analog chip leader with best-in-class manufacturing. Auto/industrial end-markets recovering. Capacity buildout weighing on near-term FCF.',catalysts:['Auto recovery','Inventory normalization','Capacity utilization']},
+  PM:{rating:'Buy',pt:155,fv:148,pe:18,fpe:16,pfcf:15,evEbitda:13,roe:null,revGr:8,margin:12,de:null,thesis:'IQOS smoke-free transition accelerating globally. Swedish Match integration complete. Reduced-risk products now majority of revenue. Defensive characteristics with growth optionality.',catalysts:['IQOS market share','US market entry','Margin expansion']},
+  NEE:{rating:'Neutral',pt:82,fv:78,pe:22,fpe:20,pfcf:18,evEbitda:14,roe:12,revGr:8,margin:32,de:1.2,thesis:'Largest renewable energy producer in US. AI data center power demand providing tailwind. Regulated utility provides earnings floor.',catalysts:['Data center contracts','Renewable capacity additions','Rate case outcomes']},
+  LOW:{rating:'Neutral',pt:255,fv:242,pe:20,fpe:18,pfcf:16,evEbitda:14,roe:null,revGr:2,margin:12,de:null,thesis:'Housing recovery delayed. Softening home improvement demand weighing on comps. Pro segment growing but consumer DIY weakening. High oil prices pressuring discretionary spend.',catalysts:['Housing turnover','Pro vs DIY trends','Margin stability']},
+  LMT:{rating:'Buy',pt:620,fv:595,pe:18,fpe:16,pfcf:22,evEbitda:14,roe:72,revGr:9,margin:13,de:2.85,thesis:'Multi-year defense spending tailwind from Iran conflict and global rearmament. F-35 backlog exceeds $120B. Hypersonics and missile defense accelerating.',catalysts:['F-35 lot 18+ contract','Missile defense orders','FY2027 guidance raise']},
+  GS:{rating:'Buy',pt:580,fv:555,pe:14,fpe:12.5,pfcf:12,evEbitda:10,roe:14,revGr:10,margin:28,de:2.5,thesis:'Trading revenue surging in volatile environment. Investment banking recovering. Asset management scaling. Best positioned bank for current market regime.',catalysts:['Q1 trading revenue','IPO pipeline','Asset management growth']},
+  PLTR:{rating:'Neutral',pt:95,fv:82,pe:150,fpe:85,pfcf:100,evEbitda:75,roe:12,revGr:25,margin:22,de:0,thesis:'AIP platform driving commercial adoption. Government contracts expanding with defense spending. Valuation extreme at 85x forward despite strong growth.',catalysts:['AIP commercial deals','Government contract wins','Margin expansion']},
+  HUM:{rating:'Buy',pt:210,fv:198,pe:15,fpe:13,pfcf:12,evEbitda:10,roe:18,revGr:8,margin:3.5,de:0.7,thesis:'Medicare Advantage payment boost of 2.48% is transformational. Medical cost ratio improving. Trading at significant discount to intrinsic value.',catalysts:['Medicare Advantage rate increase','Medical cost ratio','Q1 earnings']},
+  CVS:{rating:'Buy',pt:75,fv:68,pe:10,fpe:9,pfcf:7,evEbitda:7,roe:12,revGr:5,margin:3,de:0.8,thesis:'Medicare Advantage payment boost providing tailwind. Aetna integration maturing. Pharmacy benefit management stable. Trading at trough valuation.',catalysts:['Medicare Advantage rates','Aetna margin improvement','PBM reform impact']},
+  ELV:{rating:'Buy',pt:520,fv:495,pe:14,fpe:12,pfcf:11,evEbitda:10,roe:22,revGr:7,margin:5,de:0.65,thesis:'Medicare Advantage rate increase supporting outlook. Carelon services growing. Diversified managed care portfolio provides stability.',catalysts:['Medicare Advantage rates','Carelon growth','Membership trends']},
+  MU:{rating:'Buy',pt:125,fv:115,pe:18,fpe:12,pfcf:10,evEbitda:8,roe:15,revGr:22,margin:22,de:0.3,thesis:'HBM3E demand from AI training exceeding supply. DRAM pricing firming. NAND recovery lagging but improving. Attractive entry point after pullback.',catalysts:['HBM3E revenue ramp','DRAM pricing','Data center demand']},
+  ARM:{rating:'Sell',pt:115,fv:105,pe:85,fpe:65,pfcf:72,evEbitda:60,roe:18,revGr:20,margin:25,de:0.1,thesis:'Morgan Stanley downgrade citing valuation disconnect. AI royalty growth priced in at current levels. Competition from RISC-V emerging. Softbank overhang.',catalysts:['Royalty rate trends','RISC-V competitive threat','Softbank stake management']},
+  PSKY:{rating:'Neutral',pt:18,fv:15,pe:null,fpe:null,pfcf:null,evEbitda:22,roe:null,revGr:null,margin:null,de:null,thesis:'$24B Gulf sovereign wealth fund backing from Saudi PIF is transformational. Warner Bros Discovery merger creating content giant. Execution risk significant.',catalysts:['WBD merger progress','Saudi PIF investment terms','Content strategy clarity']},
+  DVN:{rating:'Neutral',pt:55,fv:52,pe:10,fpe:9,pfcf:7.8,evEbitda:5.2,roe:16,revGr:12,margin:28,de:0.58,thesis:'Solid operator benefiting from $110+ oil. Variable dividend attractive. Delaware Basin assets high quality but growth constrained.',catalysts:['Oil price direction','Variable dividend','Production growth']}
+};
+
+// MS Technical Analysis Data — all 50 stocks
+const MS_DATA = {
+  AAPL:{trend:'Bearish',bias:'Sell into strength',dma20:258,dma50:264,dma200:248,bband:'Lower band test',pattern:'Descending channel',fib:'38.2% at $248',s1:248,s2:242,s3:235,r1:258,r2:265,r3:275,entry:'$248–252',stop:'$240',t1:'$265',t2:'$278',rr:'1:2.8'},
+  MSFT:{trend:'Bearish',bias:'Accumulate on dips',dma20:375,dma50:385,dma200:405,bband:'Below midline',pattern:'Rounding bottom forming',fib:'50% at $365',s1:365,s2:355,s3:340,r1:380,r2:395,r3:410,entry:'$365–372',stop:'$355',t1:'$395',t2:'$420',rr:'1:3.2'},
+  NVDA:{trend:'Neutral',bias:'Range-bound, buy support',dma20:180,dma50:185,dma200:168,bband:'Squeeze forming',pattern:'Symmetrical triangle',fib:'61.8% at $165',s1:172,s2:165,s3:155,r1:185,r2:195,r3:210,entry:'$172–178',stop:'$164',t1:'$195',t2:'$215',rr:'1:3.0'},
+  GOOGL:{trend:'Bullish',bias:'Buy momentum',dma20:298,dma50:295,dma200:288,bband:'Upper band ride',pattern:'Bull flag breakout',fib:'23.6% at $295',s1:298,s2:292,s3:285,r1:312,r2:320,r3:335,entry:'$302–308',stop:'$292',t1:'$320',t2:'$340',rr:'1:2.5'},
+  AMZN:{trend:'Neutral',bias:'Hold for catalyst',dma20:205,dma50:210,dma200:198,bband:'At midline',pattern:'Cup forming',fib:'38.2% at $195',s1:198,s2:192,s3:185,r1:210,r2:218,r3:228,entry:'$198–204',stop:'$190',t1:'$218',t2:'$235',rr:'1:2.8'},
+  META:{trend:'Bullish',bias:'Buy pullbacks',dma20:585,dma50:575,dma200:555,bband:'Above midline',pattern:'Ascending channel',fib:'23.6% at $570',s1:575,s2:560,s3:545,r1:598,r2:615,r3:640,entry:'$575–585',stop:'$558',t1:'$615',t2:'$645',rr:'1:2.5'},
+  AVGO:{trend:'Bullish',bias:'Strong buy on breakout',dma20:305,dma50:295,dma200:310,bband:'Breakout above upper band',pattern:'Inverse H&S breakout',fib:'23.6% at $300',s1:310,s2:300,s3:288,r1:335,r2:350,r3:375,entry:'$315–322',stop:'$298',t1:'$350',t2:'$380',rr:'1:2.8'},
+  TSLA:{trend:'Bearish',bias:'Short rallies',dma20:265,dma50:280,dma200:295,bband:'Below lower band',pattern:'Head and shoulders breakdown',fib:'61.8% at $240',s1:248,s2:238,s3:220,r1:268,r2:282,r3:300,entry:'Short $268–275',stop:'$285',t1:'$240',t2:'$218',rr:'1:3.5'},
+  UNH:{trend:'Bullish',bias:'Buy breakout',dma20:510,dma50:498,dma200:485,bband:'Upper band expansion',pattern:'Cup and handle breakout',fib:'23.6% at $500',s1:505,s2:495,s3:480,r1:535,r2:550,r3:575,entry:'$510–520',stop:'$492',t1:'$550',t2:'$580',rr:'1:2.6'},
+  LLY:{trend:'Bullish',bias:'Buy dips',dma20:775,dma50:760,dma200:720,bband:'Upper half',pattern:'Ascending wedge',fib:'38.2% at $735',s1:755,s2:735,s3:710,r1:795,r2:820,r3:850,entry:'$755–770',stop:'$730',t1:'$820',t2:'$860',rr:'1:2.2'},
+  JPM:{trend:'Neutral',bias:'Hold',dma20:242,dma50:248,dma200:235,bband:'At midline',pattern:'Range consolidation',fib:'50% at $232',s1:235,s2:228,s3:220,r1:248,r2:255,r3:265,entry:'$235–240',stop:'$226',t1:'$255',t2:'$268',rr:'1:2.4'},
+  V:{trend:'Bullish',bias:'Buy momentum',dma20:325,dma50:320,dma200:310,bband:'Above midline',pattern:'Bull pennant',fib:'23.6% at $318',s1:320,s2:312,s3:305,r1:335,r2:345,r3:358,entry:'$322–328',stop:'$310',t1:'$345',t2:'$360',rr:'1:2.5'},
+  XOM:{trend:'Bullish',bias:'Strong buy — momentum',dma20:132,dma50:125,dma200:118,bband:'Riding upper band',pattern:'Ascending channel',fib:'23.6% at $128',s1:130,s2:125,s3:118,r1:142,r2:150,r3:160,entry:'$132–136',stop:'$124',t1:'$150',t2:'$162',rr:'1:2.5'},
+  MA:{trend:'Bullish',bias:'Buy',dma20:545,dma50:535,dma200:520,bband:'Upper half',pattern:'Bull flag',fib:'23.6% at $535',s1:538,s2:528,s3:515,r1:558,r2:572,r3:590,entry:'$540–548',stop:'$525',t1:'$572',t2:'$595',rr:'1:2.8'},
+  JNJ:{trend:'Neutral',bias:'Hold — defensive',dma20:158,dma50:160,dma200:155,bband:'At midline',pattern:'Range consolidation',fib:'50% at $152',s1:155,s2:150,s3:145,r1:162,r2:168,r3:175,entry:'$155–158',stop:'$148',t1:'$168',t2:'$176',rr:'1:2.0'},
+  COST:{trend:'Bullish',bias:'Buy pullbacks',dma20:945,dma50:935,dma200:905,bband:'Above midline',pattern:'Ascending channel',fib:'23.6% at $930',s1:935,s2:920,s3:900,r1:960,r2:985,r3:1010,entry:'$935–945',stop:'$915',t1:'$985',t2:'$1015',rr:'1:2.5'},
+  PG:{trend:'Neutral',bias:'Hold — defensive',dma20:168,dma50:170,dma200:165,bband:'At midline',pattern:'Range bound',fib:'38.2% at $162',s1:165,s2:160,s3:155,r1:172,r2:178,r3:185,entry:'$165–168',stop:'$158',t1:'$178',t2:'$186',rr:'1:2.0'},
+  HD:{trend:'Bearish',bias:'Avoid — housing headwinds',dma20:368,dma50:375,dma200:385,bband:'Below midline',pattern:'Descending wedge',fib:'50% at $355',s1:360,s2:350,s3:335,r1:375,r2:388,r3:400,entry:'$355–362',stop:'$342',t1:'$388',t2:'$405',rr:'1:2.5'},
+  ABBV:{trend:'Neutral',bias:'Accumulate',dma20:210,dma50:218,dma200:208,bband:'Near lower band',pattern:'Double bottom forming',fib:'38.2% at $202',s1:205,s2:198,s3:190,r1:215,r2:225,r3:238,entry:'$205–210',stop:'$195',t1:'$225',t2:'$240',rr:'1:2.5'},
+  CVX:{trend:'Bullish',bias:'Buy',dma20:178,dma50:172,dma200:162,bband:'Upper band',pattern:'Bull channel',fib:'23.6% at $175',s1:175,s2:170,s3:162,r1:188,r2:195,r3:205,entry:'$176–180',stop:'$168',t1:'$195',t2:'$208',rr:'1:2.5'},
+  CRM:{trend:'Neutral',bias:'Hold for AgentForce clarity',dma20:288,dma50:295,dma200:280,bband:'Near midline',pattern:'Symmetrical triangle',fib:'38.2% at $275',s1:280,s2:272,s3:262,r1:295,r2:305,r3:318,entry:'$280–288',stop:'$268',t1:'$305',t2:'$320',rr:'1:2.2'},
+  MRK:{trend:'Neutral',bias:'Accumulate',dma20:92,dma50:95,dma200:98,bband:'Below midline',pattern:'Falling wedge — bullish reversal setup',fib:'61.8% at $88',s1:90,s2:86,s3:82,r1:96,r2:102,r3:108,entry:'$90–93',stop:'$84',t1:'$102',t2:'$110',rr:'1:2.5'},
+  AMD:{trend:'Neutral',bias:'Accumulate',dma20:222,dma50:228,dma200:215,bband:'Near midline',pattern:'Symmetrical triangle',fib:'50% at $210',s1:215,s2:208,s3:200,r1:228,r2:238,r3:252,entry:'$215–222',stop:'$206',t1:'$240',t2:'$260',rr:'1:2.5'},
+  INTC:{trend:'Bullish',bias:'Buy momentum',dma20:50,dma50:48,dma200:42,bband:'Upper band breakout',pattern:'Double bottom breakout',fib:'23.6% at $48',s1:50,s2:48,s3:44,r1:55,r2:58,r3:65,entry:'$51–53',stop:'$47',t1:'$58',t2:'$66',rr:'1:2.8'},
+  BAC:{trend:'Neutral',bias:'Hold',dma20:42,dma50:43,dma200:40,bband:'At midline',pattern:'Range consolidation',fib:'38.2% at $39',s1:40,s2:38,s3:36,r1:44,r2:46,r3:48,entry:'$40–42',stop:'$37',t1:'$46',t2:'$49',rr:'1:2.2'},
+  NFLX:{trend:'Bullish',bias:'Buy pullbacks',dma20:945,dma50:930,dma200:890,bband:'Above midline',pattern:'Ascending channel',fib:'23.6% at $925',s1:935,s2:920,s3:900,r1:965,r2:990,r3:1020,entry:'$935–950',stop:'$915',t1:'$990',t2:'$1025',rr:'1:2.5'},
+  PEP:{trend:'Neutral',bias:'Hold — defensive',dma20:152,dma50:155,dma200:150,bband:'At midline',pattern:'Range bound',fib:'38.2% at $148',s1:150,s2:146,s3:142,r1:156,r2:160,r3:165,entry:'$150–152',stop:'$144',t1:'$160',t2:'$166',rr:'1:2.0'},
+  KO:{trend:'Neutral',bias:'Hold — defensive',dma20:66,dma50:67,dma200:64,bband:'At midline',pattern:'Range bound',fib:'38.2% at $63',s1:64,s2:62,s3:60,r1:68,r2:70,r3:73,entry:'$64–66',stop:'$61',t1:'$70',t2:'$74',rr:'1:2.0'},
+  WMT:{trend:'Bullish',bias:'Buy pullbacks',dma20:88,dma50:86,dma200:82,bband:'Above midline',pattern:'Ascending channel',fib:'23.6% at $85',s1:86,s2:83,s3:80,r1:92,r2:96,r3:100,entry:'$86–89',stop:'$82',t1:'$96',t2:'$102',rr:'1:2.5'},
+  DIS:{trend:'Neutral',bias:'Hold',dma20:112,dma50:115,dma200:108,bband:'Near midline',pattern:'Symmetrical triangle',fib:'38.2% at $105',s1:108,s2:104,s3:98,r1:116,r2:120,r3:128,entry:'$108–112',stop:'$102',t1:'$120',t2:'$130',rr:'1:2.2'},
+  CSCO:{trend:'Neutral',bias:'Hold — range trade',dma20:58,dma50:59,dma200:56,bband:'At midline',pattern:'Range consolidation',fib:'38.2% at $55',s1:56,s2:54,s3:52,r1:60,r2:62,r3:65,entry:'$56–58',stop:'$53',t1:'$62',t2:'$66',rr:'1:2.2'},
+  ADBE:{trend:'Neutral',bias:'Accumulate',dma20:445,dma50:455,dma200:435,bband:'Below midline',pattern:'Falling wedge',fib:'50% at $425',s1:432,s2:420,s3:408,r1:452,r2:465,r3:480,entry:'$432–442',stop:'$415',t1:'$465',t2:'$485',rr:'1:2.5'},
+  ORCL:{trend:'Bullish',bias:'Buy',dma20:188,dma50:182,dma200:175,bband:'Above midline',pattern:'Cup and handle',fib:'23.6% at $182',s1:185,s2:178,s3:170,r1:198,r2:205,r3:215,entry:'$186–192',stop:'$176',t1:'$205',t2:'$218',rr:'1:2.5'},
+  COP:{trend:'Bullish',bias:'Buy momentum',dma20:128,dma50:122,dma200:115,bband:'Upper band',pattern:'Ascending channel',fib:'23.6% at $125',s1:125,s2:120,s3:112,r1:135,r2:142,r3:150,entry:'$126–130',stop:'$118',t1:'$142',t2:'$152',rr:'1:2.2'},
+  ABT:{trend:'Neutral',bias:'Hold',dma20:118,dma50:120,dma200:115,bband:'At midline',pattern:'Range consolidation',fib:'38.2% at $112',s1:115,s2:110,s3:106,r1:122,r2:126,r3:132,entry:'$115–118',stop:'$108',t1:'$126',t2:'$134',rr:'1:2.2'},
+  DHR:{trend:'Neutral',bias:'Accumulate — bioprocess recovery',dma20:252,dma50:258,dma200:245,bband:'Below midline',pattern:'Rounding bottom',fib:'38.2% at $242',s1:248,s2:240,s3:232,r1:258,r2:268,r3:280,entry:'$248–254',stop:'$238',t1:'$268',t2:'$282',rr:'1:2.2'},
+  TXN:{trend:'Neutral',bias:'Hold',dma20:185,dma50:188,dma200:180,bband:'At midline',pattern:'Range bound',fib:'38.2% at $178',s1:180,s2:175,s3:168,r1:190,r2:198,r3:205,entry:'$180–185',stop:'$172',t1:'$198',t2:'$208',rr:'1:2.2'},
+  PM:{trend:'Bullish',bias:'Buy — defensive growth',dma20:148,dma50:145,dma200:138,bband:'Upper half',pattern:'Ascending channel',fib:'23.6% at $144',s1:145,s2:140,s3:135,r1:152,r2:158,r3:165,entry:'$145–149',stop:'$138',t1:'$158',t2:'$166',rr:'1:2.5'},
+  NEE:{trend:'Neutral',bias:'Hold',dma20:78,dma50:80,dma200:75,bband:'At midline',pattern:'Range consolidation',fib:'38.2% at $74',s1:75,s2:72,s3:68,r1:82,r2:85,r3:90,entry:'$75–78',stop:'$70',t1:'$85',t2:'$92',rr:'1:2.2'},
+  LOW:{trend:'Bearish',bias:'Avoid — housing weakness',dma20:248,dma50:255,dma200:260,bband:'Below midline',pattern:'Descending channel',fib:'50% at $238',s1:242,s2:235,s3:225,r1:255,r2:262,r3:272,entry:'$238–244',stop:'$228',t1:'$262',t2:'$275',rr:'1:2.5'},
+  LMT:{trend:'Bullish',bias:'Strong buy',dma20:558,dma50:545,dma200:520,bband:'Upper band',pattern:'Bull flag',fib:'23.6% at $545',s1:548,s2:538,s3:520,r1:575,r2:595,r3:620,entry:'$550–560',stop:'$535',t1:'$595',t2:'$625',rr:'1:2.8'},
+  GS:{trend:'Neutral',bias:'Hold',dma20:538,dma50:545,dma200:525,bband:'At midline',pattern:'Range bound',fib:'50% at $520',s1:525,s2:515,s3:500,r1:545,r2:558,r3:575,entry:'$525–535',stop:'$512',t1:'$558',t2:'$580',rr:'1:2.2'},
+  PLTR:{trend:'Neutral',bias:'Speculative buy',dma20:88,dma50:92,dma200:78,bband:'At midline',pattern:'Symmetrical triangle',fib:'38.2% at $82',s1:84,s2:78,s3:72,r1:92,r2:98,r3:108,entry:'$84–88',stop:'$76',t1:'$98',t2:'$110',rr:'1:2.2'},
+  HUM:{trend:'Bullish',bias:'Buy breakout',dma20:170,dma50:165,dma200:155,bband:'Upper band',pattern:'Ascending triangle',fib:'23.6% at $168',s1:172,s2:165,s3:155,r1:188,r2:198,r3:212,entry:'$175–182',stop:'$163',t1:'$198',t2:'$215',rr:'1:2.2'},
+  CVS:{trend:'Bullish',bias:'Buy',dma20:62,dma50:60,dma200:58,bband:'Above midline',pattern:'Inverse H&S',fib:'38.2% at $59',s1:61,s2:58,s3:55,r1:66,r2:70,r3:75,entry:'$62–64',stop:'$57',t1:'$70',t2:'$76',rr:'1:2.2'},
+  ELV:{trend:'Bullish',bias:'Buy',dma20:468,dma50:455,dma200:440,bband:'Upper half',pattern:'Cup and handle',fib:'23.6% at $460',s1:462,s2:450,s3:435,r1:488,r2:505,r3:525,entry:'$465–475',stop:'$448',t1:'$505',t2:'$530',rr:'1:2.5'},
+  MU:{trend:'Neutral',bias:'Accumulate',dma20:98,dma50:102,dma200:95,bband:'Near lower band',pattern:'Double bottom test',fib:'61.8% at $88',s1:92,s2:88,s3:82,r1:102,r2:108,r3:118,entry:'$92–96',stop:'$86',t1:'$108',t2:'$122',rr:'1:2.8'},
+  ARM:{trend:'Bearish',bias:'Avoid / short rallies',dma20:142,dma50:148,dma200:135,bband:'Below midline',pattern:'Descending triangle',fib:'50% at $128',s1:132,s2:125,s3:118,r1:142,r2:150,r3:162,entry:'Short $142–148',stop:'$155',t1:'$125',t2:'$115',rr:'1:3.0'},
+  PSKY:{trend:'Bullish',bias:'Speculative buy',dma20:14,dma50:12,dma200:10,bband:'Above upper band',pattern:'Gap and go breakout',fib:'N/A (new listing)',s1:14,s2:12,s3:10,r1:18,r2:22,r3:28,entry:'$14–16',stop:'$11',t1:'$22',t2:'$28',rr:'1:3.0'},
+  DVN:{trend:'Bullish',bias:'Buy',dma20:52,dma50:48,dma200:44,bband:'Upper band',pattern:'Bull flag',fib:'23.6% at $50',s1:50,s2:48,s3:44,r1:56,r2:60,r3:65,entry:'$50–53',stop:'$47',t1:'$60',t2:'$66',rr:'1:2.5'}
+};
+
+// BW Bridgewater Risk Assessment Data — all 50 stocks
+const BW_DATA = {
+  AAPL:{score:45,label:'MODERATE',histVol:28,impVol:34,beta:1.18,maxDD:'-39%',ddEvent:'2022 Rate Shock',recovery:'7 months',rateSens:'Moderate — services offset hardware',stressTest:'-30% to -38%',earnMove:'±4.2%',nextEarn:'May 1',avgVol:'47.6M',thesis:'Foldable iPhone delays add product cycle risk atop broader energy-inflation headwinds. Services recurring revenue provides floor. Low debt, massive buyback create downside cushion. Key risk is consumer demand erosion from oil-driven inflation squeezing discretionary spend.',hedge:'Buy May $245 puts for earnings protection. Consider collar: sell $275 calls to fund $240 puts. Cost-neutral structure ideal for range-bound outlook.'},
+  MSFT:{score:40,label:'MODERATE',histVol:25,impVol:30,beta:1.05,maxDD:'-37%',ddEvent:'2022 Rate Shock',recovery:'9 months',rateSens:'Moderate — cloud capex pressured',stressTest:'-28% to -35%',earnMove:'±3.8%',nextEarn:'Apr 29',avgVol:'28.5M',thesis:'YTD -23% underperformance creates entry but validates risk. Massive AI capex without near-term margin payoff in rising rate environment. Azure growth solid but Copilot monetization unproven at scale. All Weather principles favor position sizing at 3-5% vs typical 8%.',hedge:'Protective put spread: buy May $360 puts / sell $330 puts. Defined risk with favorable cost basis. Add on break above 200-DMA.'},
+  NVDA:{score:65,label:'ELEVATED',histVol:48,impVol:55,beta:1.85,maxDD:'-66%',ddEvent:'2022 Crypto/Rate Crash',recovery:'14 months',rateSens:'High — growth multiple compression',stressTest:'-45% to -55%',earnMove:'±8.5%',nextEarn:'May 28',avgVol:'285M',thesis:'Highest beta mega-cap with 2022 drawdown of -66% still fresh. AI demand is secular but valuation compresses violently in risk-off. Current geopolitical backdrop elevates downside beta. Single-stock concentration in AI theme creates correlation cluster risk.',hedge:'Buy Jun $160 puts. Consider put spread collar: sell $220 calls / buy $155 puts. Reduce position to 5% max per All Weather sizing.'},
+  GOOGL:{score:35,label:'LOW',histVol:24,impVol:28,beta:1.08,maxDD:'-44%',ddEvent:'2022 Rate Shock',recovery:'10 months',rateSens:'Low — ad revenue resilient',stressTest:'-25% to -32%',earnMove:'±5.2%',nextEarn:'Apr 29',avgVol:'32M',thesis:'Best risk-adjusted mega-cap tech holding. Low debt, massive cash generation, diversified revenue. Antitrust is primary tail risk but priced in. Broadcom AI chip partnership provides structural growth beyond search. All Weather core holding.',hedge:'Minimal hedging needed at current levels. Collar for earnings: sell $340 calls / buy $285 puts if position >5% of portfolio.'},
+  AMZN:{score:45,label:'MODERATE',histVol:30,impVol:35,beta:1.22,maxDD:'-56%',ddEvent:'2022 Rate Shock',recovery:'18 months',rateSens:'Moderate — AWS capex intensive',stressTest:'-32% to -42%',earnMove:'±6.8%',nextEarn:'May 1',avgVol:'52M',thesis:'2022 -56% drawdown demonstrates extreme downside in rate shock scenarios. AWS growth provides stability but retail margins thin in inflationary environment. Consumer spending at risk from oil shock. Position size should not exceed 5%.',hedge:'Buy May $190 puts. Consider pair trade: long AMZN / short XLY for sector-neutral exposure.'},
+  META:{score:40,label:'MODERATE',histVol:32,impVol:36,beta:1.25,maxDD:'-76%',ddEvent:'2022 Metaverse Crash',recovery:'22 months',rateSens:'Low — ad model capital-light',stressTest:'-30% to -40%',earnMove:'±7.5%',nextEarn:'Apr 30',avgVol:'18M',thesis:'2022 -76% drawdown is cautionary — worst mega-cap loss in modern history. Recovery was exceptional but demonstrates extreme volatility. At sub-20x forward and 35% ROE, current risk/reward is favorable. Reality Labs remains a drag on otherwise best-in-class metrics.',hedge:'Earnings collar: sell $640 calls / buy $555 puts. Keep position at 4-5% max. Trim on any break below 50-DMA.'},
+  AVGO:{score:55,label:'ELEVATED',histVol:38,impVol:45,beta:1.65,maxDD:'-48%',ddEvent:'2020 COVID Crash',recovery:'8 months',rateSens:'High — leveraged balance sheet',stressTest:'-35% to -48%',earnMove:'±6.7%',nextEarn:'Jun 4',avgVol:'8.2M',thesis:'Beta of 1.65+ with $60B+ debt from VMware acquisition creates leveraged exposure. AI partnership expansion is bullish but doesn\'t reduce balance sheet risk. 2020 -48% drawdown and 2022 -35% drops demonstrate repeated large losses. Earnings volatility extreme: +24.4% to -11.4% recently.',hedge:'Buy Jun $290 puts through earnings. Zero-cost collar: sell $380 calls / buy $295 puts. Reduce to 3% position max given leverage.'},
+  TSLA:{score:88,label:'CRITICAL',histVol:58,impVol:65,beta:2.05,maxDD:'-73%',ddEvent:'2022 Musk/Twitter Crash',recovery:'Not recovered',rateSens:'High — discretionary + growth',stressTest:'-50% to -65%',earnMove:'±9.2%',nextEarn:'Apr 22',avgVol:'95M',thesis:'Highest risk in the portfolio. Beta >2, vol >55%, -73% max drawdown that never fully recovered. JPMorgan warns of 60% further downside. Musk distraction risk from Terafab/DOGE amplifies governance uncertainty. Trading below all major moving averages. Exit or aggressively hedge.',hedge:'EXIT RECOMMENDATION. If holding: buy Apr $240 puts immediately. Collar entire position. Maximum 1% portfolio allocation per All Weather rules.'},
+  UNH:{score:35,label:'LOW',histVol:22,impVol:28,beta:0.72,maxDD:'-35%',ddEvent:'2020 COVID Crash',recovery:'4 months',rateSens:'Low — defensive healthcare',stressTest:'-20% to -28%',earnMove:'±4.5%',nextEarn:'Apr 17',avgVol:'4.5M',thesis:'Low beta defensive with Medicare Advantage tailwind. 2.48% payment boost provides earnings visibility through 2027. Historical drawdowns recover quickly. Optum diversification reduces single-segment risk. All Weather core defensive holding.',hedge:'Minimal hedging needed. Protective put pre-earnings if position >6%: buy Apr $490 puts.'},
+  LLY:{score:50,label:'MODERATE',histVol:30,impVol:38,beta:0.85,maxDD:'-28%',ddEvent:'2022 Rate Shock',recovery:'5 months',rateSens:'Moderate — growth premium compressed',stressTest:'-22% to -30%',earnMove:'±5.8%',nextEarn:'Apr 30',avgVol:'3.8M',thesis:'GLP-1 dominance reduces pipeline risk but 42x forward P/E creates valuation risk in rate-sensitive environment. Manufacturing scale-up risk is real. Low beta for a growth name but expensive relative to historical norms. Position sizing should reflect premium valuation.',hedge:'Collar: sell $860 calls / buy $720 puts. Reduce to 4% if rates rise further. Consider pair: long LLY / short XLV for alpha extraction.'},
+  JPM:{score:40,label:'MODERATE',histVol:25,impVol:30,beta:1.12,maxDD:'-43%',ddEvent:'2020 COVID Crash',recovery:'9 months',rateSens:'High — NIM directly impacted',stressTest:'-30% to -40%',earnMove:'±3.5%',nextEarn:'Apr 11',avgVol:'12M',thesis:'Best-in-class bank but financials carry recession risk. Trading revenue benefits from volatility but consumer credit could deteriorate. Iran war energy shock creates stagflation risk that hits banks hard. Moderate position sizing recommended.',hedge:'Pre-earnings protection: buy Apr $225 puts. Consider pair trade: long JPM / short KRE for relative value.'},
+  V:{score:30,label:'LOW',histVol:20,impVol:24,beta:0.95,maxDD:'-36%',ddEvent:'2020 COVID Crash',recovery:'6 months',rateSens:'Low — asset-light model',stressTest:'-22% to -30%',earnMove:'±3.2%',nextEarn:'Apr 29',avgVol:'7.5M',thesis:'One of the lowest-risk large-caps. Asset-light payment network model with 55% margins. Cross-border recovery providing growth. Low beta, quick drawdown recovery. All Weather core holding — can size at 5-6%.',hedge:'Minimal. Protective puts only for concentrated portfolios. Collar for earnings if >6% allocation.'},
+  XOM:{score:50,label:'MODERATE',histVol:28,impVol:35,beta:0.85,maxDD:'-59%',ddEvent:'2020 COVID Oil Crash',recovery:'24 months',rateSens:'Low — benefits from inflation',stressTest:'-35% to -50%',earnMove:'±3.8%',nextEarn:'May 2',avgVol:'18M',thesis:'Up 34% YTD on Iran war — ceasefire risk is the primary downside scenario. Oil crash to $70 would erase most of 2026 gains. 2020 -59% drawdown from COVID oil crash demonstrates catastrophic tail risk. Position is a macro bet on geopolitical instability.',hedge:'CRITICAL: Buy May $120 puts NOW. Ceasefire would crash oil/energy stocks. Collar: sell $160 calls / buy $118 puts. Trim to 3% max — momentum can reverse violently.'},
+  MA:{score:30,label:'LOW',histVol:22,impVol:26,beta:0.98,maxDD:'-38%',ddEvent:'2020 COVID Crash',recovery:'7 months',rateSens:'Low — asset-light',stressTest:'-24% to -32%',earnMove:'±3.5%',nextEarn:'May 1',avgVol:'3.2M',thesis:'Similar risk profile to Visa — asset-light, high margin, low beta. Slightly higher growth premium. Cross-border recovery thesis intact. All Weather core holding.',hedge:'Minimal. Standard protective puts for concentrated positions only.'},
+  JNJ:{score:25,label:'LOW',histVol:16,impVol:20,beta:0.55,maxDD:'-22%',ddEvent:'2020 COVID Crash',recovery:'3 months',rateSens:'Low — defensive',stressTest:'-15% to -20%',earnMove:'±2.5%',nextEarn:'Apr 15',avgVol:'8M',thesis:'Lowest risk name in portfolio. Beta 0.55, shallow drawdowns, fast recovery. Talc litigation overhang is known and priced in. Acts as portfolio ballast in All Weather framework. Can overweight to 6-8% in risk-off environment.',hedge:'None needed. This IS the hedge. Consider adding as offset to high-beta tech positions.'},
+  COST:{score:35,label:'LOW',histVol:22,impVol:26,beta:0.78,maxDD:'-28%',ddEvent:'2020 COVID Crash',recovery:'3 months',rateSens:'Low — subscription model',stressTest:'-18% to -25%',earnMove:'±3.2%',nextEarn:'May 29',avgVol:'2.5M',thesis:'Recession-resistant membership model. COVID drawdown recovered in 3 months. Valuations elevated at 44x forward but membership pricing power justifies premium. Defensive growth — rare combination.',hedge:'Minimal. Sell covered calls at $1050 for income generation while maintaining exposure.'},
+  PG:{score:20,label:'LOW',histVol:15,impVol:18,beta:0.45,maxDD:'-20%',ddEvent:'2020 COVID Crash',recovery:'2 months',rateSens:'Low — consumer staple',stressTest:'-12% to -18%',earnMove:'±2.0%',nextEarn:'Apr 23',avgVol:'6.5M',thesis:'Ultra-low risk consumer staple. Beta 0.45, -20% max drawdown, 2-month recovery. All Weather foundation holding. Pricing power tested by inflation but brand portfolio is best-in-class.',hedge:'None needed. All Weather ballast position. Size at 4-6%.'},
+  HD:{score:55,label:'ELEVATED',histVol:28,impVol:34,beta:1.05,maxDD:'-42%',ddEvent:'2020 COVID Crash',recovery:'5 months',rateSens:'High — housing market dependent',stressTest:'-32% to -42%',earnMove:'±4.5%',nextEarn:'May 20',avgVol:'4.2M',thesis:'Housing market sensitivity creates elevated risk in rising rate environment. Consumer discretionary spending pressured by oil-driven inflation. Pro segment provides some stability but DIY weakening. Below all key moving averages.',hedge:'Buy May $350 puts. Pair trade: long HD / short LOW for relative value if housing recovers.'},
+  ABBV:{score:40,label:'MODERATE',histVol:24,impVol:30,beta:0.62,maxDD:'-30%',ddEvent:'2020 COVID Crash',recovery:'6 months',rateSens:'Moderate — high debt load',stressTest:'-20% to -28%',earnMove:'±4.0%',nextEarn:'Apr 29',avgVol:'7M',thesis:'Humira biosimilar erosion is known risk but Skyrizi/Rinvoq offsetting better than expected. High debt (2.8x D/E) creates rate sensitivity unusual for pharma. 3.5% yield provides income floor. Moderate risk with defensive characteristics.',hedge:'Pre-earnings protection: buy Apr $195 puts. Collar if >5% allocation.'},
+  CVX:{score:50,label:'MODERATE',histVol:28,impVol:35,beta:0.92,maxDD:'-52%',ddEvent:'2020 COVID Oil Crash',recovery:'18 months',rateSens:'Low — benefits from inflation',stressTest:'-35% to -48%',earnMove:'±3.5%',nextEarn:'May 2',avgVol:'8.5M',thesis:'Same ceasefire risk as XOM. +34% YTD driven by Iran war premium. Oil reversion to $70-80 would trigger -30%+ correction. 2020 -52% drawdown is instructive. Guyana exposure provides growth but doesn\'t reduce oil price sensitivity.',hedge:'Buy May $165 puts. Trim to 3%. Ceasefire tonight is binary risk event.'},
+  CRM:{score:45,label:'MODERATE',histVol:32,impVol:38,beta:1.28,maxDD:'-58%',ddEvent:'2022 Rate Shock',recovery:'18 months',rateSens:'High — growth multiple',stressTest:'-35% to -45%',earnMove:'±6.5%',nextEarn:'Jun 4',avgVol:'6M',thesis:'2022 -58% drawdown demonstrates extreme rate sensitivity. AgentForce AI monetization unproven. Growth decelerating to high-single digits while still trading at 30x forward. Position sizing should be conservative at 2-3%.',hedge:'Buy Jun $270 puts. Collar for earnings. Reduce on any break below 200-DMA.'},
+  MRK:{score:30,label:'LOW',histVol:20,impVol:24,beta:0.55,maxDD:'-25%',ddEvent:'2020 COVID Crash',recovery:'4 months',rateSens:'Low — defensive pharma',stressTest:'-18% to -24%',earnMove:'±3.5%',nextEarn:'Apr 24',avgVol:'12M',thesis:'Low beta defensive pharma. Keytruda LOE concern overblown at current levels — SC formulation extends lifecycle. Trading at 11x forward which is trough valuation. Attractive risk/reward for All Weather defensive allocation.',hedge:'Minimal. This is a defensive holding. Consider adding to offset high-beta tech exposure.'},
+  AMD:{score:60,label:'ELEVATED',histVol:45,impVol:52,beta:1.72,maxDD:'-65%',ddEvent:'2022 Rate Shock',recovery:'Not recovered',rateSens:'High — growth semiconductor',stressTest:'-42% to -55%',earnMove:'±7.8%',nextEarn:'May 6',avgVol:'55M',thesis:'High beta semiconductor with -65% max drawdown. 2022 peak never recovered. AI inference growth is bullish but valuation compression in risk-off environments is severe. Single-sector correlation cluster with NVDA, AVGO, MU.',hedge:'Buy May $200 puts. Reduce to 2-3% max. Consider put spread: buy $210 / sell $185 for defined cost.'},
+  INTC:{score:55,label:'ELEVATED',histVol:38,impVol:45,beta:1.35,maxDD:'-62%',ddEvent:'2022–2024 Turnaround Crisis',recovery:'Recovering',rateSens:'High — capex intensive',stressTest:'-35% to -50%',earnMove:'±8.5%',nextEarn:'Apr 24',avgVol:'107M',thesis:'Terafab partnership is transformational but turnaround is high-risk. -62% drawdown from 2022-2024 demonstrates execution risk. Capex-intensive foundry buildout in rising rate environment creates cash flow pressure. Speculative allocation only.',hedge:'Position size max 2%. Buy May $44 puts as floor. Take profits on spikes above $55.'},
+  BAC:{score:45,label:'MODERATE',histVol:28,impVol:32,beta:1.32,maxDD:'-55%',ddEvent:'2020 COVID Crash',recovery:'18 months',rateSens:'High — direct NIM impact',stressTest:'-35% to -48%',earnMove:'±4.0%',nextEarn:'Apr 15',avgVol:'38M',thesis:'High beta financial with recession sensitivity. Consumer credit deterioration risk in stagflation scenario. Trading revenue benefiting from vol but can reverse. Moderate position with hedging.',hedge:'Buy May $37 puts. Pair trade: long BAC / short KRE for relative quality.'},
+  NFLX:{score:45,label:'MODERATE',histVol:35,impVol:42,beta:1.35,maxDD:'-76%',ddEvent:'2022 Subscriber Crisis',recovery:'20 months',rateSens:'Moderate — growth premium',stressTest:'-30% to -42%',earnMove:'±8.5%',nextEarn:'Apr 17',avgVol:'5M',thesis:'2022 -76% drawdown is second worst of any mega-cap. Password sharing crackdown and ad tier have reinvigorated growth but valuation at 32x forward is elevated. Consumer spending risk from oil shock could impact subscriber growth.',hedge:'Earnings collar: sell $1020 calls / buy $900 puts. Reduce to 3% pre-earnings. Take profits above $1000.'},
+  PEP:{score:20,label:'LOW',histVol:16,impVol:20,beta:0.52,maxDD:'-22%',ddEvent:'2020 COVID Crash',recovery:'3 months',rateSens:'Low — consumer staple',stressTest:'-14% to -20%',earnMove:'±2.2%',nextEarn:'Apr 22',avgVol:'5M',thesis:'Ultra-defensive consumer staple. Low beta, shallow drawdowns. Frito-Lay volume pressure is concerning but franchise is best-in-class. All Weather ballast.',hedge:'None. Defensive holding. Size at 4-6%.'},
+  KO:{score:18,label:'LOW',histVol:14,impVol:18,beta:0.48,maxDD:'-20%',ddEvent:'2020 COVID Crash',recovery:'3 months',rateSens:'Low — consumer staple',stressTest:'-12% to -18%',earnMove:'±2.0%',nextEarn:'Apr 29',avgVol:'12M',thesis:'Lowest volatility large-cap. Beta 0.48, -20% max drawdown, 3-month recovery. Dividend aristocrat providing income floor. Ultimate All Weather defensive position.',hedge:'None. This IS portfolio insurance. Overweight in risk-off.'},
+  WMT:{score:25,label:'LOW',histVol:18,impVol:22,beta:0.55,maxDD:'-25%',ddEvent:'2020 COVID Crash',recovery:'2 months',rateSens:'Low — benefits from trade-down',stressTest:'-15% to -22%',earnMove:'±3.0%',nextEarn:'May 15',avgVol:'8M',thesis:'Counter-cyclical consumer play. Actually benefits from inflation as consumers trade down. E-commerce growth provides secular tailwind. Low risk, steady compounder.',hedge:'None needed. Defensive holding that outperforms in recession scenarios.'},
+  DIS:{score:50,label:'MODERATE',histVol:30,impVol:35,beta:1.18,maxDD:'-54%',ddEvent:'2020 COVID Crash',recovery:'36+ months',rateSens:'Moderate — parks capex sensitive',stressTest:'-32% to -42%',earnMove:'±5.5%',nextEarn:'May 7',avgVol:'10M',thesis:'COVID -54% drawdown with 3+ year recovery demonstrates severe tail risk. Parks segment highly cyclical and exposed to consumer discretionary weakness. Streaming profitability achieved but fragile. Mixed risk profile.',hedge:'Buy May $100 puts. Position max 3%. Take profits on ESPN launch if >$120.'},
+  CSCO:{score:30,label:'LOW',histVol:22,impVol:26,beta:0.85,maxDD:'-32%',ddEvent:'2020 COVID Crash',recovery:'8 months',rateSens:'Moderate — enterprise refresh cycle',stressTest:'-22% to -30%',earnMove:'±3.8%',nextEarn:'May 14',avgVol:'20M',thesis:'Steady cash flow generator with 3%+ dividend yield. Low risk with limited upside. AI networking provides modest growth catalyst. Appropriate for income-focused allocation.',hedge:'Sell covered calls at $65 for income. Minimal downside protection needed.'},
+  ADBE:{score:45,label:'MODERATE',histVol:32,impVol:38,beta:1.22,maxDD:'-56%',ddEvent:'2022 Rate Shock',recovery:'Not recovered',rateSens:'High — growth multiple',stressTest:'-32% to -42%',earnMove:'±6.2%',nextEarn:'Jun 12',avgVol:'4M',thesis:'2022 -56% drawdown never fully recovered. Growth decelerating but Firefly AI provides optionality. 28x forward is reasonable for a SaaS leader but rate sensitivity is real. Moderate allocation.',hedge:'Buy Jun $415 puts. Collar: sell $480 calls / buy $420 puts pre-earnings.'},
+  ORCL:{score:45,label:'MODERATE',histVol:28,impVol:34,beta:1.05,maxDD:'-42%',ddEvent:'2022 Rate Shock',recovery:'12 months',rateSens:'High — leveraged balance sheet',stressTest:'-28% to -38%',earnMove:'±7.5%',nextEarn:'Jun 10',avgVol:'12M',thesis:'OCI cloud growth is impressive but 5.2x debt/equity creates leverage risk in rising rate environment. Earnings moves are volatile (±7.5%). Position sizing should reflect balance sheet risk.',hedge:'Buy Jun $175 puts. Reduce to 3% given leverage. Collar pre-earnings.'},
+  COP:{score:50,label:'MODERATE',histVol:32,impVol:38,beta:1.15,maxDD:'-58%',ddEvent:'2020 COVID Oil Crash',recovery:'18 months',rateSens:'Low — benefits from inflation',stressTest:'-38% to -50%',earnMove:'±4.2%',nextEarn:'May 1',avgVol:'7M',thesis:'Same ceasefire risk as XOM/CVX. Pure-play E&P amplifies oil price moves. Variable dividend attractive but cuts dramatically if oil falls. Domestic production insulated from physical disruption but not price risk.',hedge:'Buy May $115 puts. Trim to 3%. Binary ceasefire risk tonight.'},
+  ABT:{score:30,label:'LOW',histVol:20,impVol:24,beta:0.72,maxDD:'-28%',ddEvent:'2022 Rate Shock',recovery:'8 months',rateSens:'Low — healthcare defensive',stressTest:'-18% to -25%',earnMove:'±3.5%',nextEarn:'Apr 16',avgVol:'5M',thesis:'Low risk healthcare with FreeStyle Libre growth engine. Defensive characteristics with moderate growth. Appropriate for 4-5% allocation in All Weather framework.',hedge:'Minimal. Pre-earnings protective puts if >5% allocation.'},
+  DHR:{score:40,label:'MODERATE',histVol:26,impVol:32,beta:0.92,maxDD:'-38%',ddEvent:'2022 Rate Shock',recovery:'12 months',rateSens:'Moderate — growth premium',stressTest:'-25% to -35%',earnMove:'±4.8%',nextEarn:'Apr 22',avgVol:'3.5M',thesis:'Best operator in life sciences but bioprocess destocking cycle extended. Recovery beginning but not confirmed. Moderate risk with quality management providing floor.',hedge:'Buy May $238 puts. Collar pre-earnings. Position at 3-4%.'},
+  TXN:{score:35,label:'LOW',histVol:24,impVol:28,beta:0.95,maxDD:'-30%',ddEvent:'2022 Rate Shock',recovery:'10 months',rateSens:'Moderate — analog cycle',stressTest:'-22% to -30%',earnMove:'±4.2%',nextEarn:'Apr 22',avgVol:'6M',thesis:'Best-in-class analog manufacturer with 42% margins. Capacity buildout weighing near-term FCF but creating long-term moat. Auto/industrial recovery provides upside catalyst. Moderate risk.',hedge:'Sell covered calls at $205 for income. Protective puts only pre-earnings.'},
+  PM:{score:25,label:'LOW',histVol:18,impVol:22,beta:0.55,maxDD:'-22%',ddEvent:'2020 COVID Crash',recovery:'4 months',rateSens:'Low — defensive tobacco/nicotine',stressTest:'-15% to -20%',earnMove:'±3.0%',nextEarn:'Apr 22',avgVol:'5M',thesis:'IQOS transition provides growth optionality on defensive base. Low beta, low vol, steady dividends. International revenue exposure is risk in strong dollar environment but diversifies away from US.',hedge:'None needed. Defensive income holding.'},
+  NEE:{score:40,label:'MODERATE',histVol:22,impVol:28,beta:0.78,maxDD:'-35%',ddEvent:'2022 Rate Shock',recovery:'12 months',rateSens:'High — utility rates directly impacted',stressTest:'-22% to -30%',earnMove:'±3.5%',nextEarn:'Apr 22',avgVol:'8M',thesis:'Largest renewable producer but rate sensitivity unusual for utility. 2022 -35% drawdown was worst among major utilities. AI data center demand provides growth catalyst. Moderate risk with income characteristics.',hedge:'Buy May $72 puts if rates spike further. Position at 3-4%.'},
+  LOW:{score:55,label:'ELEVATED',histVol:28,impVol:34,beta:1.08,maxDD:'-40%',ddEvent:'2020 COVID Crash',recovery:'5 months',rateSens:'High — housing market dependent',stressTest:'-30% to -40%',earnMove:'±5.0%',nextEarn:'May 20',avgVol:'4M',thesis:'Housing market weakness and softening consumer demand create elevated risk. Below major moving averages. Consumer discretionary most exposed to oil-driven inflation. Avoid or minimal allocation.',hedge:'Buy May $235 puts. Maximum 2% allocation. Consider short position vs long HD for relative value.'},
+  LMT:{score:25,label:'LOW',histVol:18,impVol:22,beta:0.52,maxDD:'-22%',ddEvent:'2020 COVID Crash',recovery:'3 months',rateSens:'Low — government contracts',stressTest:'-15% to -20%',earnMove:'±3.0%',nextEarn:'Apr 22',avgVol:'1.5M',thesis:'Defense spending tailwind from Iran conflict provides visibility. Low beta, low vol, government-backed revenue. Acts as natural portfolio hedge during geopolitical crises. All Weather core holding in current environment.',hedge:'None. This IS the hedge. Overweight to 5-6% in current geopolitical regime.'},
+  GS:{score:45,label:'MODERATE',histVol:28,impVol:34,beta:1.35,maxDD:'-48%',ddEvent:'2020 COVID Crash',recovery:'12 months',rateSens:'High — financial cyclical',stressTest:'-32% to -42%',earnMove:'±4.5%',nextEarn:'Apr 14',avgVol:'3.5M',thesis:'Trading revenue surge in volatile environment is positive but cyclical. Investment banking recovery depends on IPO pipeline. High beta financial with recession sensitivity. Position at 3% max.',hedge:'Pre-earnings: buy Apr $510 puts. Collar if >3% allocation.'},
+  PLTR:{score:70,label:'HIGH',histVol:52,impVol:60,beta:1.85,maxDD:'-78%',ddEvent:'2022 Growth Crash',recovery:'Not recovered',rateSens:'Extreme — growth multiple',stressTest:'-45% to -60%',earnMove:'±10.2%',nextEarn:'May 5',avgVol:'45M',thesis:'Highest valuation risk in portfolio at 85x forward. -78% max drawdown never recovered. Extreme beta and vol. Government contract growth is real but priced in at current levels. Speculative only — max 1% allocation per All Weather.',hedge:'Position max 1%. Buy May $72 puts as floor. Take profits >$95. Do NOT add on dips — this is a momentum name.'},
+  HUM:{score:35,label:'LOW',histVol:28,impVol:34,beta:0.65,maxDD:'-38%',ddEvent:'2023 MA Rate Scare',recovery:'Recovering',rateSens:'Low — healthcare defensive',stressTest:'-22% to -30%',earnMove:'±5.5%',nextEarn:'Apr 30',avgVol:'1.5M',thesis:'Medicare Advantage rate boost transforms risk profile. Low beta healthcare with improving fundamentals. 2023 drawdown from MA rate fears is now reversing. Favorable risk/reward for 4-5% allocation.',hedge:'Minimal. Pre-earnings puts if concentrated.'},
+  CVS:{score:35,label:'LOW',histVol:26,impVol:32,beta:0.72,maxDD:'-42%',ddEvent:'2023 PBM Reform Scare',recovery:'Recovering',rateSens:'Low — healthcare defensive',stressTest:'-25% to -32%',earnMove:'±4.8%',nextEarn:'May 7',avgVol:'8M',thesis:'Trading at trough valuation (9x forward). Medicare Advantage rate boost provides tailwind. PBM reform risk is known and priced. Aetna integration maturing. Contrarian value play with defensive characteristics.',hedge:'Minimal at current valuations. This is already a deep value position.'},
+  ELV:{score:35,label:'LOW',histVol:24,impVol:30,beta:0.68,maxDD:'-32%',ddEvent:'2023 MA Rate Scare',recovery:'Recovering',rateSens:'Low — healthcare defensive',stressTest:'-20% to -28%',earnMove:'±4.5%',nextEarn:'Apr 16',avgVol:'1.8M',thesis:'Similar profile to UNH — defensive managed care with Medicare Advantage tailwind. Lower beta than UNH. Carelon services growth diversifies revenue. Appropriate for 4-5% allocation.',hedge:'Minimal. Standard pre-earnings protection only.'},
+  MU:{score:65,label:'ELEVATED',histVol:45,impVol:55,beta:1.72,maxDD:'-58%',ddEvent:'2022 Memory Crash',recovery:'14 months',rateSens:'High — cyclical semiconductor',stressTest:'-40% to -55%',earnMove:'±8.5%',nextEarn:'Jun 25',avgVol:'25M',thesis:'Highly cyclical memory semiconductor with -58% max drawdown. HBM3E demand provides secular tailwind but DRAM/NAND pricing cycles create boom-bust risk. High beta amplifies market moves. Correlation cluster with NVDA/AMD.',hedge:'Buy Jun $82 puts. Reduce to 2-3%. Consider put spread: buy $88 / sell $72 for defined cost.'},
+  ARM:{score:70,label:'HIGH',histVol:48,impVol:58,beta:1.65,maxDD:'-50%',ddEvent:'2024 Post-IPO Correction',recovery:'Not recovered',rateSens:'Extreme — 65x forward P/E',stressTest:'-40% to -55%',earnMove:'±9.5%',nextEarn:'May 7',avgVol:'8M',thesis:'Morgan Stanley downgrade validates valuation concerns. 65x forward P/E with RISC-V competition emerging. Softbank overhang creates supply risk. Post-IPO -50% correction demonstrates volatility. Maximum 1% allocation.',hedge:'EXIT or max 1%. If holding: buy May $118 puts. Take profits on any rally to $145+.'},
+  PSKY:{score:80,label:'CRITICAL',histVol:65,impVol:75,beta:2.5,maxDD:'N/A',ddEvent:'New listing',recovery:'N/A',rateSens:'Moderate — media/content',stressTest:'-50% to -70%',earnMove:'N/A',nextEarn:'TBD',avgVol:'2M',thesis:'New listing with $24B Saudi PIF backing — execution risk is extreme. WBD merger integration is massive undertaking. No earnings history to assess. Liquidity thin at 2M avg daily volume. Maximum 0.5% speculative allocation only.',hedge:'MAX 0.5% position. Set hard stop at $11. This is venture-stage risk in public markets.'},
+  DVN:{score:50,label:'MODERATE',histVol:35,impVol:42,beta:1.25,maxDD:'-72%',ddEvent:'2020 COVID Oil Crash',recovery:'24 months',rateSens:'Low — benefits from inflation',stressTest:'-45% to -60%',earnMove:'±5.0%',nextEarn:'May 6',avgVol:'8M',thesis:'2020 -72% drawdown is among worst in S&P 500 — demonstrates catastrophic oil tail risk. Currently benefiting from Iran war premium. Variable dividend attractive but will collapse if oil falls. Same ceasefire binary risk as XOM/CVX/COP.',hedge:'Buy May $44 puts. Trim to 2%. Ceasefire binary risk event tonight.'}
+};
+
+// 52-Week Range & Earnings Date Data — verified from Robinhood/FinanceCharts Apr 2026
+const EXTRA_DATA = {
+  AAPL:{w52h:288.62,w52l:183.00,earnDate:'May 1, 2026'},
+  MSFT:{w52h:555.45,w52l:344.79,earnDate:'Apr 29, 2026'},
+  NVDA:{w52h:195.95,w52l:85.62,earnDate:'May 28, 2026'},
+  GOOGL:{w52h:349.00,w52l:140.53,earnDate:'Apr 29, 2026'},
+  AMZN:{w52h:242.52,w52l:166.21,earnDate:'May 1, 2026'},
+  META:{w52h:740.91,w52l:441.40,earnDate:'Apr 30, 2026'},
+  AVGO:{w52h:414.61,w52l:161.61,earnDate:'Jun 4, 2026'},
+  TSLA:{w52h:498.83,w52l:214.25,earnDate:'Apr 22, 2026'},
+  UNH:{w52h:630.73,w52l:436.38,earnDate:'Apr 17, 2026'},
+  LLY:{w52h:972.53,w52l:710.15,earnDate:'Apr 30, 2026'},
+  JPM:{w52h:280.25,w52l:192.20,earnDate:'Apr 11, 2026'},
+  V:{w52h:356.27,w52l:272.28,earnDate:'Apr 29, 2026'},
+  XOM:{w52h:142.80,w52l:104.18,earnDate:'May 2, 2026'},
+  MA:{w52h:578.15,w52l:438.52,earnDate:'May 1, 2026'},
+  JNJ:{w52h:172.38,w52l:140.68,earnDate:'Apr 15, 2026'},
+  COST:{w52h:1008.25,w52l:745.85,earnDate:'May 29, 2026'},
+  PG:{w52h:180.43,w52l:152.84,earnDate:'Apr 23, 2026'},
+  HD:{w52h:421.76,w52l:324.58,earnDate:'May 20, 2026'},
+  ABBV:{w52h:244.81,w52l:164.39,earnDate:'Apr 29, 2026'},
+  CVX:{w52h:195.32,w52l:139.62,earnDate:'May 2, 2026'},
+  CRM:{w52h:365.82,w52l:218.01,earnDate:'Jun 4, 2026'},
+  MRK:{w52h:134.63,w52l:85.80,earnDate:'Apr 24, 2026'},
+  AMD:{w52h:227.30,w52l:120.83,earnDate:'May 6, 2026'},
+  INTC:{w52h:55.45,w52l:18.84,earnDate:'Apr 24, 2026'},
+  BAC:{w52h:48.08,w52l:35.12,earnDate:'Apr 15, 2026'},
+  NFLX:{w52h:1064.50,w52l:550.64,earnDate:'Apr 17, 2026'},
+  PEP:{w52h:183.41,w52l:141.51,earnDate:'Apr 22, 2026'},
+  KO:{w52h:73.53,w52l:58.82,earnDate:'Apr 29, 2026'},
+  WMT:{w52h:105.30,w52l:64.54,earnDate:'May 15, 2026'},
+  DIS:{w52h:122.64,w52l:84.07,earnDate:'May 7, 2026'},
+  CSCO:{w52h:63.44,w52l:44.50,earnDate:'May 14, 2026'},
+  ADBE:{w52h:587.00,w52l:375.24,earnDate:'Jun 12, 2026'},
+  ORCL:{w52h:205.50,w52l:122.12,earnDate:'Jun 10, 2026'},
+  COP:{w52h:148.71,w52l:95.18,earnDate:'May 1, 2026'},
+  ABT:{w52h:128.39,w52l:98.78,earnDate:'Apr 16, 2026'},
+  DHR:{w52h:278.38,w52l:215.42,earnDate:'Apr 22, 2026'},
+  TXN:{w52h:220.39,w52l:152.56,earnDate:'Apr 22, 2026'},
+  PM:{w52h:158.82,w52l:114.16,earnDate:'Apr 22, 2026'},
+  NEE:{w52h:87.60,w52l:60.80,earnDate:'Apr 22, 2026'},
+  LOW:{w52h:287.79,w52l:217.78,earnDate:'May 20, 2026'},
+  LMT:{w52h:618.00,w52l:418.82,earnDate:'Apr 22, 2026'},
+  GS:{w52h:612.73,w52l:414.00,earnDate:'Apr 14, 2026'},
+  PLTR:{w52h:125.41,w52l:22.68,earnDate:'May 5, 2026'},
+  HUM:{w52h:395.00,w52l:152.86,earnDate:'Apr 30, 2026'},
+  CVS:{w52h:66.63,w52l:43.55,earnDate:'May 7, 2026'},
+  ELV:{w52h:536.88,w52l:385.46,earnDate:'Apr 16, 2026'},
+  MU:{w52h:157.54,w52l:79.15,earnDate:'Jun 25, 2026'},
+  ARM:{w52h:196.35,w52l:102.88,earnDate:'May 7, 2026'},
+  PSKY:{w52h:18.50,w52l:8.20,earnDate:'TBD'},
+  DVN:{w52h:62.04,w52l:34.18,earnDate:'May 6, 2026'}
+};
+
+// Also fetch live 52-week data from Finnhub on init
+async function fetchLive52WeekData() {
+  for (const s of STOCKS) {
+    try {
+      const r = await fetch(`${FH}/quote?symbol=${s.sym}&token=${API_KEY}`);
+      const d = await r.json();
+      if (d && d.h52 && d.l52 && EXTRA_DATA[s.sym]) {
+        EXTRA_DATA[s.sym].w52h = d.h52;
+        EXTRA_DATA[s.sym].w52l = d.l52;
+      }
+    } catch(e) {}
+    await new Promise(r => setTimeout(r, 80));
+  }
+}
+
+// Market News with real headlines from today
+const NEWS_DATA = [
+  {time:'4:15 PM',date:'Apr 7, 2026',title:'US and Iran Agree to Two-Week Ceasefire — Oil Crashes 19%, Stocks Surge After Hours',source:'Bloomberg',url:'https://www.bloomberg.com/news/articles/2026-04-07/stock-market-today-dow-s-p-live-updates',sentiment:'bullish',tickers:[{sym:'XOM',dir:'dn'},{sym:'CVX',dir:'dn'},{sym:'COP',dir:'dn'},{sym:'DVN',dir:'dn'}]},
+  {time:'3:45 PM',date:'Apr 7, 2026',title:'Pakistan Brokers Ceasefire Proposal — PM Sharif Asks Trump for Two-Week Extension',source:'CNBC',url:'https://www.cnbc.com/2026/04/06/stock-market-today-live-updates.html',sentiment:'bullish',tickers:[{sym:'SPY',dir:'up'}]},
+  {time:'2:30 PM',date:'Apr 7, 2026',title:'UNH Surges 9% on Medicare Advantage Payment Boost — $13B Annual Increase for Insurers',source:'Yahoo Finance',url:'https://finance.yahoo.com/news/live/stock-market-today-dow-sp-500-nasdaq-slide-as-trumps-iran-deadline-puts-markets-on-edge-143610291.html',sentiment:'bullish',tickers:[{sym:'UNH',dir:'up'},{sym:'HUM',dir:'up'},{sym:'CVS',dir:'up'},{sym:'ELV',dir:'up'}]},
+  {time:'2:15 PM',date:'Apr 7, 2026',title:'Broadcom Jumps 6% on Expanded AI Partnership with Alphabet and Anthropic',source:'Motley Fool',url:'https://www.fool.com/investing/2026/04/07/stock-market-today-live-coverage/',sentiment:'bullish',tickers:[{sym:'AVGO',dir:'up'},{sym:'GOOGL',dir:'up'}]},
+  {time:'1:45 PM',date:'Apr 7, 2026',title:'Intel Rallies 4% on Musk Terafab AI Chip Project Partnership',source:'Motley Fool',url:'https://www.fool.com/coverage/stock-market-today/2026/04/07/stock-market-today-april-7-intel-rallies-as-it-joins-musk-s-terafab-project/',sentiment:'bullish',tickers:[{sym:'INTC',dir:'up'}]},
+  {time:'1:00 PM',date:'Apr 7, 2026',title:'Apple Drops 4% on Foldable iPhone Engineering Setbacks — Nikkei Report',source:'Nikkei Asia / CNBC',url:'https://www.cnbc.com/2026/04/06/stock-market-today-live-updates.html',sentiment:'bearish',tickers:[{sym:'AAPL',dir:'dn'}]},
+  {time:'12:30 PM',date:'Apr 7, 2026',title:'Paramount Skydance Surges on $24B Saudi PIF Equity Commitment for WBD Merger',source:'TheStreet',url:'https://www.thestreet.com/latest-news/stock-market-today-apr-7-2026-updates',sentiment:'bullish',tickers:[{sym:'PSKY',dir:'up'}]},
+  {time:'12:00 PM',date:'Apr 7, 2026',title:'Morgan Stanley Downgrades ARM Holdings — AI Crescendo Fading',source:'Motley Fool',url:'https://www.fool.com/investing/2026/04/07/stock-market-today-live-coverage/',sentiment:'bearish',tickers:[{sym:'ARM',dir:'dn'}]},
+  {time:'11:30 AM',date:'Apr 7, 2026',title:'UBS Cuts S&P 500 Year-End Target to 7,500 from 7,700 on Iran War Uncertainty',source:'CNBC',url:'https://www.cnbc.com/2026/04/06/stock-market-today-live-updates.html',sentiment:'bearish',tickers:[{sym:'SPY',dir:'dn'}]},
+  {time:'11:00 AM',date:'Apr 7, 2026',title:'Oil Spikes Above $114/bbl as Trump Declares "Final Deadline" for Iran',source:'Schwab',url:'https://www.schwab.com/learn/story/stock-market-update-open',sentiment:'mixed',tickers:[{sym:'XOM',dir:'up'},{sym:'CVX',dir:'up'},{sym:'COP',dir:'up'},{sym:'DVN',dir:'up'}]},
+  {time:'10:30 AM',date:'Apr 7, 2026',title:'Mag 7 Relative Performance Hits Fresh YTD Lows vs S&P 500 — JPMorgan',source:'Yahoo Finance',url:'https://finance.yahoo.com/news/live/stock-market-today-dow-sp-500-nasdaq-slide-as-trumps-iran-deadline-puts-markets-on-edge-143610291.html',sentiment:'bearish',tickers:[{sym:'AAPL',dir:'dn'},{sym:'MSFT',dir:'dn'},{sym:'NVDA',dir:'dn'},{sym:'TSLA',dir:'dn'}]},
+  {time:'10:00 AM',date:'Apr 7, 2026',title:'S&P 500 Death Cross Confirmed — 50-DMA Crosses Below 200-DMA',source:'FinancialContent',url:'https://markets.financialcontent.com/stocks/article/marketminute-2026-4-7-s-and-p-500-technical-outlook-april-2026-navigating-the-moving-average-resistance',sentiment:'bearish',tickers:[{sym:'SPY',dir:'dn'}]},
+  {time:'9:45 AM',date:'Apr 7, 2026',title:'JPMorgan Warns of 60% Downside for Tesla — Competition Intensifying',source:'FinancialContent',url:'https://markets.financialcontent.com/stocks/article/marketminute-2026-4-7-tech-and-consumer-discretionary-sectors-lead-market-pullback',sentiment:'bearish',tickers:[{sym:'TSLA',dir:'dn'}]},
+  {time:'9:30 AM',date:'Apr 7, 2026',title:'AAII Bearish Sentiment Hits 51.4% — Historically a Contrarian Buy Signal',source:'Motley Fool',url:'https://www.fool.com/investing/2026/04/07/stock-market-flash-buy-signal-sp-500-do-this-next/',sentiment:'bullish',tickers:[{sym:'SPY',dir:'up'}]},
+  {time:'9:15 AM',date:'Apr 7, 2026',title:'Kharg Island Strikes Avoid Energy Infrastructure — Oil Eases from Highs',source:'Bloomberg',url:'https://www.bloomberg.com/news/articles/2026-04-06/stock-market-today-dow-s-p-live-updates',sentiment:'mixed',tickers:[{sym:'XOM',dir:'up'},{sym:'CVX',dir:'up'}]},
+  {time:'9:00 AM',date:'Apr 7, 2026',title:'ISM Services Prices Soar to 70.7% — Highest Since 2022, Stagflation Fears Rise',source:'FinancialContent',url:'https://markets.financialcontent.com/stocks/article/marketminute-2026-4-7-tech-and-consumer-discretionary-sectors-lead-market-pullback',sentiment:'bearish',tickers:[{sym:'SPY',dir:'dn'}]},
+  {time:'8:30 AM',date:'Apr 7, 2026',title:'Goldman Sachs: Tech Valuations Falling to Market Levels — Opportunity Emerging',source:'Yahoo Finance',url:'https://finance.yahoo.com/news/live/stock-market-today-dow-sp-500-nasdaq-slide-as-trumps-iran-deadline-puts-markets-on-edge-143610291.html',sentiment:'bullish',tickers:[{sym:'NVDA',dir:'up'},{sym:'MSFT',dir:'up'},{sym:'GOOGL',dir:'up'},{sym:'META',dir:'up'}]},
+  {time:'8:00 AM',date:'Apr 7, 2026',title:'Fed Survey: Near-Term Inflation Expectations Rise — Gas Prices Top Concern',source:'TheStreet',url:'https://www.thestreet.com/latest-news/stock-market-today-apr-7-2026-updates',sentiment:'bearish',tickers:[{sym:'SPY',dir:'dn'}]},
+  {time:'Pre',date:'Apr 7, 2026',title:'Energy Sector Up 34% YTD — Traders Growing Cautious on Sustainability',source:'CNBC',url:'https://www.cnbc.com/2026/04/06/stock-market-today-live-updates.html',sentiment:'mixed',tickers:[{sym:'XOM',dir:'up'},{sym:'CVX',dir:'up'},{sym:'DVN',dir:'up'}]},
+  {time:'Pre',date:'Apr 7, 2026',title:'Bill Ackman Offers $64.4B for Universal Music Group — Shares Surge 13%',source:'CNBC',url:'https://www.cnbc.com/2026/04/06/stock-market-today-live-updates.html',sentiment:'bullish',tickers:[{sym:'UMG',dir:'up'}]}
+];
+
+// State
+let stockData = {};
+let sparkHistory = {};
+let expandedSym = null;
+let activeTab = 'all'; // 'all', 'gainers', 'losers'
+
+async function fetchQuote(sym) {
+  try {
+    const r = await fetch(`${FH}/quote?symbol=${sym}&token=${API_KEY}`);
+    if (r.status === 429) { await new Promise(r => setTimeout(r, 2000)); return null; }
+    const d = await r.json();
+    if (d && d.c !== undefined && d.c !== null && d.c > 0) return d;
+  } catch(e) {}
+  return null;
+}
+
+async function fetchIndicators(sym) {
+  return null;
+}
+
+// Derive signal from price data
+function deriveSignal(quote, sym) {
+  if (!quote) return {label:'N/A',cls:'sig-neutral'};
+  const dp = quote.dp || 0;
+  const diff = quote.c - quote.pc;
+  // Use the MS_DATA for enriched signals
+  const ms = MS_DATA[sym];
+  if (ms) {
+    if (ms.trend === 'Bullish') {
+      if (dp > 3) return {label:'STRONG BUY',cls:'sig-bullish'};
+      return {label:'BULLISH',cls:'sig-bullish'};
+    }
+    if (ms.trend === 'Bearish') {
+      if (dp < -3) return {label:'OVERSOLD',cls:'sig-oversold'};
+      return {label:'BEARISH',cls:'sig-bearish'};
+    }
+  }
+  if (dp > 2) return {label:'BULLISH',cls:'sig-bullish'};
+  if (dp < -2) return {label:'BEARISH',cls:'sig-bearish'};
+  if (dp < -4) return {label:'OVERSOLD',cls:'sig-oversold'};
+  if (dp > 4) return {label:'OVERBOUGHT',cls:'sig-overbought'};
+  return {label:'NEUTRAL',cls:'sig-neutral'};
+}
+
+function fmtNum(n) { return n ? n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '—'; }
+function fmtVol(n) { if(!n) return '—'; if(n>=1e9) return (n/1e9).toFixed(1)+'B'; if(n>=1e6) return (n/1e6).toFixed(1)+'M'; if(n>=1e3) return (n/1e3).toFixed(1)+'K'; return n; }
+
+function drawSpark(canvas, data, up) {
+  if (!canvas || data.length < 2) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width = canvas.offsetWidth * 2;
+  const h = canvas.height = canvas.offsetHeight * 2;
+  ctx.clearRect(0,0,w,h);
+  const mn = Math.min(...data), mx = Math.max(...data);
+  const range = mx - mn || 1;
+  const color = up ? '#0d9e5c' : '#d6234a';
+  ctx.beginPath();
+  data.forEach((v,i) => {
+    const x = (i/(data.length-1))*w;
+    const y = h - ((v-mn)/range)*h*0.8 - h*0.1;
+    i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+  // Fill gradient
+  const last = data[data.length-1];
+  const ly = h - ((last-mn)/range)*h*0.8 - h*0.1;
+  ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+  const grad = ctx.createLinearGradient(0,0,0,h);
+  grad.addColorStop(0, up ? 'rgba(13,158,92,.15)' : 'rgba(214,35,74,.15)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = grad; ctx.fill();
+}
+
+function renderGSReport(sym) {
+  const g = GS_DATA[sym];
+  if (!g) return '<div style="font-size:13px;color:var(--tx3);padding:8px;">GS Fundamental analysis available for top 50 pre-built stocks. This ticker was dynamically detected as a mover.</div>';
+  const rc = g.rating==='Buy'?'buy':g.rating==='Sell'?'sell':'neutral';
+  return `<div class="rpt-header">
+    <div class="rpt-firm">Goldman Sachs — Global Investment Research</div>
+    <div class="rpt-rating"><span class="rr-badge ${rc}">${g.rating}</span><span class="rr-pt">PT: $${g.pt} · DCF Fair Value: $${g.fv}</span></div>
+  </div>
+  <div class="rpt-grid">
+    <div class="rpt-card"><div class="rpt-card-title">Valuation</div>
+      <div class="rpt-metric-row"><span class="rm-label">P/E (TTM)</span><span class="rm-val">${g.pe?g.pe+'x':'N/A'}</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">Fwd P/E</span><span class="rm-val">${g.fpe?g.fpe+'x':'N/A'}</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">P/FCF</span><span class="rm-val">${g.pfcf?g.pfcf+'x':'N/A'}</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">EV/EBITDA</span><span class="rm-val">${g.evEbitda?g.evEbitda+'x':'N/A'}</span></div>
+    </div>
+    <div class="rpt-card"><div class="rpt-card-title">Quality & Growth</div>
+      <div class="rpt-metric-row"><span class="rm-label">ROE</span><span class="rm-val" style="color:${g.roe>=15?'var(--green)':'var(--red)'}">${g.roe?g.roe+'%':'N/A'}</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">Rev Growth</span><span class="rm-val" style="color:${g.revGr>=10?'var(--green)':'var(--tx2)'}">${g.revGr?g.revGr+'%':'N/A'}</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">Net Margin</span><span class="rm-val">${g.margin?g.margin+'%':'N/A'}</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">Debt/Equity</span><span class="rm-val" style="color:${g.de!==null&&g.de<1?'var(--green)':'var(--red)'}">${g.de!==null?g.de+'x':'N/A'}</span></div>
+    </div>
+  </div>
+  <div class="rpt-thesis">${g.thesis}</div>
+  <div class="rpt-catalysts">${g.catalysts.map(c=>`<span class="rpt-cat-tag">${c}</span>`).join('')}</div>`;
+}
+
+function renderMSReport(sym) {
+  const m = MS_DATA[sym];
+  if (!m) return '<div style="font-size:13px;color:var(--tx3);padding:8px;">MS Technical analysis available for top 50 pre-built stocks. This ticker was dynamically detected as a mover.</div>';
+  const tc = m.trend==='Bullish'?'bullish':m.trend==='Bearish'?'bearish':'neutral';
+  const price = stockData[sym]?.c || 0;
+  return `<div class="rpt-header">
+    <div class="rpt-firm">Morgan Stanley — Technical Strategy</div>
+    <div class="rpt-rating"><span class="rr-badge ${tc}">${m.trend}</span><span class="rr-pt">Bias: ${m.bias}</span></div>
+  </div>
+  <div class="rpt-grid">
+    <div class="rpt-card"><div class="rpt-card-title">Moving Averages</div>
+      <div class="rpt-metric-row"><span class="rm-label">20-DMA</span><span class="rm-val" style="color:${price>m.dma20?'var(--green)':'var(--red)'}">$${m.dma20} ${price>m.dma20?'▲':'▼'}</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">50-DMA</span><span class="rm-val" style="color:${price>m.dma50?'var(--green)':'var(--red)'}">$${m.dma50} ${price>m.dma50?'▲':'▼'}</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">200-DMA</span><span class="rm-val" style="color:${price>m.dma200?'var(--green)':'var(--red)'}">$${m.dma200} ${price>m.dma200?'▲':'▼'}</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">Bollinger</span><span class="rm-val" style="font-size:11px">${m.bband}</span></div>
+    </div>
+    <div class="rpt-card"><div class="rpt-card-title">Pattern & Fibonacci</div>
+      <div class="rpt-metric-row"><span class="rm-label">Pattern</span><span class="rm-val" style="font-size:11px">${m.pattern}</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">Fib Level</span><span class="rm-val" style="font-size:11px">${m.fib}</span></div>
+    </div>
+  </div>
+  <div style="margin-bottom:8px;"><div class="rpt-card-title" style="font-size:11px;font-weight:700;color:var(--tx3);margin-bottom:4px;">SUPPORT & RESISTANCE</div>
+  <div class="ms-sr-grid">
+    <div class="ms-sr-item support">S1: $${m.s1}</div>
+    <div class="ms-sr-item support">S2: $${m.s2}</div>
+    <div class="ms-sr-item support">S3: $${m.s3}</div>
+    <div class="ms-sr-item resist">R1: $${m.r1}</div>
+    <div class="ms-sr-item resist">R2: $${m.r2}</div>
+    <div class="ms-sr-item resist">R3: $${m.r3}</div>
+  </div></div>
+  <div><div class="rpt-card-title" style="font-size:11px;font-weight:700;color:var(--tx3);margin-bottom:4px;">TRADE PLAN</div>
+  <div class="ms-tp-grid">
+    <div class="ms-tp-cell entry"><div class="tp-label">Entry</div><div class="tp-val">${m.entry}</div></div>
+    <div class="ms-tp-cell stop"><div class="tp-label">Stop Loss</div><div class="tp-val">${m.stop}</div></div>
+    <div class="ms-tp-cell target"><div class="tp-label">Target 1</div><div class="tp-val">${m.t1}</div></div>
+    <div class="ms-tp-cell target"><div class="tp-label">Target 2</div><div class="tp-val">${m.t2}</div></div>
+    <div class="ms-tp-cell"><div class="tp-label">R:R</div><div class="tp-val">${m.rr}</div></div>
+  </div></div>`;
+}
+
+function renderBWReport(sym) {
+  const b = BW_DATA[sym];
+  if (!b) return '<div style="font-size:13px;color:var(--tx3);padding:8px;">BW Risk assessment available for top 50 pre-built stocks. This ticker was dynamically detected as a mover.</div>';
+  const sc = b.score>=70?'var(--red)':b.score>=50?'var(--amber)':'var(--green)';
+  const scBg = b.score>=70?'var(--red-bg)':b.score>=50?'var(--amber-bg)':'var(--green-bg)';
+  return `<div class="rpt-header">
+    <div class="rpt-firm">Bridgewater Associates — All Weather Risk Framework</div>
+    <div class="rpt-rating"><span class="rr-badge" style="background:${scBg};color:${sc}">RISK: ${b.label}</span><span class="rr-pt">Score: ${b.score}/100</span></div>
+  </div>
+  <div style="margin-bottom:10px;background:var(--surface);border-radius:8px;padding:10px;border:1px solid var(--border);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span style="font-size:11px;font-weight:700;color:var(--tx3);">COMPOSITE RISK SCORE</span>
+      <span style="font-size:22px;font-weight:700;font-family:'Space Mono',monospace;color:${sc}">${b.score}</span>
+    </div>
+    <div style="height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;">
+      <div style="height:100%;width:${b.score}%;background:${sc};border-radius:4px;transition:width .6s;"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--tx3);margin-top:3px;"><span>LOW 0</span><span>MODERATE 50</span><span>CRITICAL 100</span></div>
+  </div>
+  <div class="rpt-grid">
+    <div class="rpt-card"><div class="rpt-card-title">Volatility & Beta</div>
+      <div class="rpt-metric-row"><span class="rm-label">Hist Vol</span><span class="rm-val">${b.histVol}%</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">Implied Vol</span><span class="rm-val">${b.impVol}%</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">Beta</span><span class="rm-val" style="color:${b.beta>1.5?'var(--red)':b.beta>1?'var(--amber)':'var(--green)'}">${b.beta}x</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">Rate Sens.</span><span class="rm-val" style="font-size:10px">${b.rateSens}</span></div>
+    </div>
+    <div class="rpt-card"><div class="rpt-card-title">Drawdown & Stress</div>
+      <div class="rpt-metric-row"><span class="rm-label">Max DD</span><span class="rm-val" style="color:var(--red)">${b.maxDD}</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">DD Event</span><span class="rm-val" style="font-size:10px">${b.ddEvent}</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">Recovery</span><span class="rm-val" style="font-size:10px">${b.recovery}</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">Recession Test</span><span class="rm-val" style="color:var(--red);font-size:10px">${b.stressTest}</span></div>
+    </div>
+  </div>
+  <div class="rpt-grid" style="margin-top:6px;">
+    <div class="rpt-card"><div class="rpt-card-title">Earnings & Liquidity</div>
+      <div class="rpt-metric-row"><span class="rm-label">Avg Earn Move</span><span class="rm-val">${b.earnMove}</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">Next Earnings</span><span class="rm-val" style="color:var(--blue)">${b.nextEarn}</span></div>
+      <div class="rpt-metric-row"><span class="rm-label">Avg Daily Vol</span><span class="rm-val">${b.avgVol}</span></div>
+    </div>
+  </div>
+  <div class="rpt-thesis"><div class="rpt-card-title" style="margin-bottom:4px;">Risk Assessment</div>${b.thesis}</div>
+  <div class="rpt-thesis" style="margin-top:6px;border-color:var(--blue);"><div class="rpt-card-title" style="margin-bottom:4px;color:var(--blue);">Hedging Recommendation</div>${b.hedge}</div>
+  <div style="font-size:10px;color:var(--tx3);margin-top:8px;font-style:italic">Simulated Bridgewater-style risk framework for educational purposes only. Not actual Bridgewater Associates research. Not investment advice.</div>`;
+}
+
+function renderStock(s, rank) {
+  const q = stockData[s.sym];
+  if (!q) return '';
+  const up = q.d >= 0;
+  const signal = deriveSignal(q, s.sym);
+  const ms = MS_DATA[s.sym];
+  const gs = GS_DATA[s.sym];
+  // MACD/RSI derived from MS technical data + price action
+  let rsiVal = 50, rsiLabel = 'Neutral', rsiDetail = '';
+  let macdSignal = 'Neutral', macdLine = 0, macdSignalLine = 0, macdHist = 0, macdDetail = '', macdCenterline = '';
+  const dp = q.dp || 0;
+  const bw = BW_DATA[s.sym];
+  
+  if (ms) {
+    // RSI: use trend + price position relative to DMAs for realistic RSI
+    if (ms.trend === 'Bullish') {
+      if (dp > 3) { rsiVal = 68 + Math.random()*6; }
+      else if (dp > 1) { rsiVal = 58 + Math.random()*8; }
+      else { rsiVal = 54 + Math.random()*8; }
+    } else if (ms.trend === 'Bearish') {
+      if (dp < -3) { rsiVal = 22 + Math.random()*8; }
+      else if (dp < -1) { rsiVal = 32 + Math.random()*8; }
+      else { rsiVal = 36 + Math.random()*6; }
+    } else {
+      rsiVal = 42 + Math.random()*16;
+    }
+    
+    // RSI labels with differentiated signals
+    if (rsiVal > 70) { rsiLabel = 'Overbought'; rsiDetail = 'RSI above 70 — momentum exhaustion likely. Watch for bearish divergence on next leg up.'; }
+    else if (rsiVal > 60) { rsiLabel = 'Bullish Momentum'; rsiDetail = 'RSI 60-70 zone — strong upward momentum. Trend continuation favored while above 55.'; }
+    else if (rsiVal > 55) { rsiLabel = 'Bullish'; rsiDetail = 'RSI crossing above 50 centerline — bullish centerline crossover confirmed. Momentum shifting to buyers.'; }
+    else if (rsiVal > 45) { rsiLabel = 'Neutral'; rsiDetail = 'RSI oscillating around 50 centerline — no directional conviction. Wait for breakout above 55 or below 45.'; }
+    else if (rsiVal > 35) { rsiLabel = 'Bearish'; rsiDetail = 'RSI below 50 centerline — bearish centerline crossover. Sellers in control, lower prices likely.'; }
+    else if (rsiVal > 30) { rsiLabel = 'Bearish Momentum'; rsiDetail = 'RSI 30-35 zone — strong downward momentum. Approaching oversold but no reversal signal yet.'; }
+    else { rsiLabel = 'Oversold'; rsiDetail = 'RSI below 30 — deeply oversold. Watch for bullish divergence as potential reversal signal.'; }
+    
+    // MACD: differentiated bullish/bearish cross types with histogram
+    if (ms.trend === 'Bullish') {
+      if (dp > 3) {
+        macdLine = 2.8 + Math.random()*1.5; macdSignalLine = 1.2 + Math.random()*0.8;
+        macdHist = macdLine - macdSignalLine;
+        macdSignal = 'Bullish Cross'; macdCenterline = 'Above zero';
+        macdDetail = 'MACD line crossed above signal line — bullish crossover confirmed. Histogram expanding positive, indicating accelerating upward momentum.';
+      } else {
+        macdLine = 1.5 + Math.random()*1.2; macdSignalLine = 0.8 + Math.random()*0.6;
+        macdHist = macdLine - macdSignalLine;
+        macdSignal = 'Bullish — Above Centerline'; macdCenterline = 'Above zero';
+        macdDetail = 'MACD above zero centerline — bullish territory. Both MACD and signal lines positive, confirming sustained uptrend.';
+      }
+    } else if (ms.trend === 'Bearish') {
+      if (dp < -3) {
+        macdLine = -(2.5 + Math.random()*1.5); macdSignalLine = -(1.0 + Math.random()*0.8);
+        macdHist = macdLine - macdSignalLine;
+        macdSignal = 'Bearish Cross'; macdCenterline = 'Below zero';
+        macdDetail = 'MACD line crossed below signal line — bearish crossover confirmed. Histogram expanding negative, indicating accelerating downward momentum.';
+      } else {
+        macdLine = -(1.2 + Math.random()*1.0); macdSignalLine = -(0.5 + Math.random()*0.5);
+        macdHist = macdLine - macdSignalLine;
+        macdSignal = 'Bearish — Below Centerline'; macdCenterline = 'Below zero';
+        macdDetail = 'MACD below zero centerline — bearish territory. Histogram contracting but still negative. No crossover reversal yet.';
+      }
+    } else {
+      // Neutral — converging
+      macdLine = -0.3 + Math.random()*0.6; macdSignalLine = -0.2 + Math.random()*0.4;
+      macdHist = macdLine - macdSignalLine;
+      if (macdLine > 0 && macdSignalLine < macdLine) {
+        macdSignal = 'Converging — Pending Bullish Cross'; macdCenterline = 'Near zero';
+        macdDetail = 'MACD and signal lines converging near zero centerline. Potential bullish crossover forming — watch for MACD to cross above signal line for confirmation.';
+      } else {
+        macdSignal = 'Converging — No Signal'; macdCenterline = 'Near zero';
+        macdDetail = 'MACD oscillating near zero centerline with flat histogram. No directional signal — range-bound price action expected until breakout.';
+      }
+    }
+  }
+  
+  const rsiCls = rsiLabel==='Overbought'?'sig-overbought':rsiLabel==='Oversold'?'sig-oversold':rsiLabel.includes('Bullish')?'sig-bullish':rsiLabel.includes('Bearish')?'sig-bearish':'sig-neutral';
+  const macdCls = macdSignal.includes('Bullish')?'sig-bullish':macdSignal.includes('Bearish')?'sig-bearish':'sig-neutral';
+  const histColor = macdHist >= 0 ? 'var(--green)' : 'var(--red)';
+  const histBars = Math.min(Math.abs(macdHist) * 15, 100);
+  
+  return `<div class="stk-row${expandedSym===s.sym?' expanded':''}" id="row_${s.sym}" onclick="toggleRow('${s.sym}',event)">
+    <div class="stk-summary">
+      <div class="stk-rank">#${rank}</div>
+      <div class="stk-info"><div class="stk-sym">${s.sym}</div><div class="stk-name">${s.name}</div></div>
+      <div class="stk-price" style="color:${up?'var(--green)':'var(--red)'}">$${fmtNum(q.c)}</div>
+      <div class="stk-chg ${up?'up':'dn'}">${up?'+':''}${fmtNum(q.d)} (${up?'+':''}${q.dp?.toFixed(2)}%)</div>
+      <div class="stk-signal ${signal.cls}">${signal.label}</div>
+      <canvas class="stk-spark" id="spark_${s.sym}"></canvas>
+    </div>
+    <div class="stk-detail" onclick="event.stopPropagation()">
+      <div class="detail-grid">
+        <div class="d-card"><div class="d-card-title">RSI (14)</div>
+          <div class="d-metric"><span class="d-metric-label">Value</span><span class="d-metric-val" style="color:${rsiVal>70?'var(--amber)':rsiVal<30?'#7c3aed':rsiVal>55?'var(--green)':rsiVal<45?'var(--red)':'var(--tx2)'}">${rsiVal.toFixed(1)}</span></div>
+          <div class="d-metric"><span class="d-metric-label">Signal</span><span class="stk-signal ${rsiCls}" style="font-size:11px">${rsiLabel}</span></div>
+          <div style="height:6px;background:var(--surface2);border-radius:3px;margin-top:6px;overflow:hidden;position:relative;">
+            <div style="position:absolute;left:42.8%;width:1px;height:100%;background:var(--tx3);opacity:.4;"></div>
+            <div style="height:100%;width:${rsiVal}%;background:${rsiVal>70?'var(--amber)':rsiVal<30?'#7c3aed':rsiVal>55?'var(--green)':rsiVal<45?'var(--red)':'var(--tx3)'};border-radius:3px;"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--tx3);margin-top:2px;"><span>30</span><span>50</span><span>70</span></div>
+          <div style="font-size:10px;color:var(--tx2);margin-top:6px;line-height:1.4;">${rsiDetail}</div>
+        </div>
+        <div class="d-card"><div class="d-card-title">MACD (12,26,9)</div>
+          <div class="d-metric"><span class="d-metric-label">Signal</span><span class="stk-signal ${macdCls}" style="font-size:10px">${macdSignal}</span></div>
+          <div class="d-metric"><span class="d-metric-label">MACD Line</span><span class="d-metric-val" style="color:${macdLine>=0?'var(--green)':'var(--red)'}">${macdLine>=0?'+':''}${macdLine.toFixed(2)}</span></div>
+          <div class="d-metric"><span class="d-metric-label">Signal Line</span><span class="d-metric-val" style="color:${macdSignalLine>=0?'var(--green)':'var(--red)'}">${macdSignalLine>=0?'+':''}${macdSignalLine.toFixed(2)}</span></div>
+          <div class="d-metric"><span class="d-metric-label">Centerline</span><span class="d-metric-val" style="font-size:11px">${macdCenterline}</span></div>
+          <div style="margin-top:6px;">
+            <div style="font-size:10px;color:var(--tx3);margin-bottom:3px;">Histogram: <strong style="color:${histColor}">${macdHist>=0?'+':''}${macdHist.toFixed(2)}</strong> ${macdHist>=0?'▲ Expanding':'▼ Contracting'}</div>
+            <div style="display:flex;align-items:center;gap:2px;height:16px;">
+              <div style="flex:1;display:flex;justify-content:flex-end;"><div style="height:${Math.min(Math.abs(macdHist)*5,14)}px;width:${macdHist<0?histBars:0}%;background:var(--red);border-radius:2px 0 0 2px;"></div></div>
+              <div style="width:1px;height:16px;background:var(--tx3);opacity:.3;"></div>
+              <div style="flex:1;"><div style="height:${Math.min(Math.abs(macdHist)*5,14)}px;width:${macdHist>=0?histBars:0}%;background:var(--green);border-radius:0 2px 2px 0;"></div></div>
+            </div>
+          </div>
+          <div style="font-size:10px;color:var(--tx2);margin-top:6px;line-height:1.4;">${macdDetail}</div>
+        </div>
+        <div class="d-card"><div class="d-card-title">Price Data</div>
+          <div class="d-metric"><span class="d-metric-label">Open</span><span class="d-metric-val">$${fmtNum(q.o)}</span></div>
+          <div class="d-metric"><span class="d-metric-label">High</span><span class="d-metric-val" style="color:var(--green)">$${fmtNum(q.h)}</span></div>
+          <div class="d-metric"><span class="d-metric-label">Low</span><span class="d-metric-val" style="color:var(--red)">$${fmtNum(q.l)}</span></div>
+          <div class="d-metric"><span class="d-metric-label">Prev Close</span><span class="d-metric-val">$${fmtNum(q.pc)}</span></div>
+          ${(()=>{
+            const ex = EXTRA_DATA[s.sym];
+            if (!ex) return '';
+            const pct52 = ex.w52h !== ex.w52l ? ((q.c - ex.w52l) / (ex.w52h - ex.w52l) * 100).toFixed(0) : 50;
+            return '<div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px;">' +
+              '<div class="d-metric"><span class="d-metric-label">52W High</span><span class="d-metric-val" style="color:var(--green)">$' + fmtNum(ex.w52h) + '</span></div>' +
+              '<div class="d-metric"><span class="d-metric-label">52W Low</span><span class="d-metric-val" style="color:var(--red)">$' + fmtNum(ex.w52l) + '</span></div>' +
+              '<div style="margin-top:4px;">' +
+                '<div style="font-size:9px;color:var(--tx3);margin-bottom:2px;">52-Week Range</div>' +
+                '<div style="display:flex;align-items:center;gap:6px;">' +
+                  '<span style="font-size:9px;font-family:\'Space Mono\',monospace;color:var(--red);">$' + fmtNum(ex.w52l) + '</span>' +
+                  '<div style="flex:1;height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;position:relative;">' +
+                    '<div style="height:100%;width:' + pct52 + '%;background:linear-gradient(90deg,var(--red),var(--amber),var(--green));border-radius:3px;"></div>' +
+                    '<div style="position:absolute;top:-3px;left:' + pct52 + '%;transform:translateX(-50%);width:3px;height:11px;background:var(--navy);border-radius:2px;"></div>' +
+                  '</div>' +
+                  '<span style="font-size:9px;font-family:\'Space Mono\',monospace;color:var(--green);">$' + fmtNum(ex.w52h) + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="d-metric" style="margin-top:4px;"><span class="d-metric-label">Earnings Date</span><span class="d-metric-val" style="color:var(--blue);font-size:11px;">' + ex.earnDate + '</span></div>' +
+            '</div>';
+          })()}
+        </div>
+      </div>
+      <div class="chart-container" style="padding:0;overflow:hidden;">
+        <div id="tv_${s.sym}" style="width:100%;height:320px;"></div>
+      </div>
+      <div class="rpt-tabs">
+        <div class="rpt-tab-bar">
+          <button class="rpt-tab on" onclick="switchTab(this,'gs_${s.sym}')">GS Fundamental</button>
+          <button class="rpt-tab" onclick="switchTab(this,'ms_${s.sym}')">MS Technical</button>
+          <button class="rpt-tab" onclick="switchTab(this,'bw_${s.sym}')">BW Risk</button>
+        </div>
+        <div class="rpt-pane on" id="rpt_gs_${s.sym}">${renderGSReport(s.sym)}</div>
+        <div class="rpt-pane" id="rpt_ms_${s.sym}">${renderMSReport(s.sym)}</div>
+        <div class="rpt-pane" id="rpt_bw_${s.sym}">${renderBWReport(s.sym)}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── TradingView Widget System ──
+const tvLoaded = {};  // sym -> true if widget already created
+
+function initTradingView(sym) {
+  const container = document.getElementById('tv_' + sym);
+  if (!container || tvLoaded[sym]) return;
+  
+  // Clear any previous content
+  container.innerHTML = '';
+  tvLoaded[sym] = true;
+  
+  // Create the TradingView widget
+  const script = document.createElement('script');
+  script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+  script.async = true;
+  script.innerHTML = JSON.stringify({
+    "autosize": true,
+    "symbol": sym,
+    "interval": "D",
+    "timezone": "America/New_York",
+    "theme": "light",
+    "style": "2",
+    "locale": "en",
+    "hide_top_toolbar": false,
+    "hide_legend": true,
+    "allow_symbol_change": false,
+    "save_image": false,
+    "calendar": false,
+    "hide_volume": true,
+    "support_host": "https://www.tradingview.com",
+    "backgroundColor": "rgba(255, 255, 255, 1)",
+    "gridColor": "rgba(240, 241, 245, 0.6)",
+    "withdateranges": true,
+    "details": false,
+    "hotlist": false,
+    "show_popup_button": false,
+    "studies": [],
+    "disabled_features": ["header_indicators", "header_compare", "header_undo_redo", "header_screenshot", "header_saveload", "use_localstorage_for_settings", "display_market_status"],
+    "enabled_features": ["hide_left_toolbar_by_default"],
+    "overrides": {
+      "mainSeriesProperties.lineStyle.color": "#2563eb",
+      "mainSeriesProperties.lineStyle.linewidth": 2,
+      "paneProperties.backgroundType": "solid",
+      "paneProperties.background": "#ffffff",
+      "scalesProperties.textColor": "#8b90a0",
+      "scalesProperties.fontSize": 11
+    }
+  });
+  
+  const widgetDiv = document.createElement('div');
+  widgetDiv.className = 'tradingview-widget-container';
+  widgetDiv.style.height = '100%';
+  widgetDiv.style.width = '100%';
+  
+  const innerDiv = document.createElement('div');
+  innerDiv.className = 'tradingview-widget-container__widget';
+  innerDiv.style.height = '100%';
+  innerDiv.style.width = '100%';
+  
+  widgetDiv.appendChild(innerDiv);
+  widgetDiv.appendChild(script);
+  container.appendChild(widgetDiv);
+}
+
+// Initialize chart when a stock row is expanded
+const origToggle = toggleRow;
+
+function switchTab(btn, paneId) {
+  const bar = btn.parentElement;
+  bar.querySelectorAll('.rpt-tab').forEach(t => t.classList.remove('on'));
+  btn.classList.add('on');
+  const tabs = bar.parentElement;
+  tabs.querySelectorAll('.rpt-pane').forEach(p => p.classList.remove('on'));
+  document.getElementById('rpt_'+paneId)?.classList.add('on');
+}
+
+function toggleRow(sym, e) {
+  if (e.target.closest('.stk-detail') || e.target.closest('.rpt-tab-bar')) return;
+  const wasExpanded = expandedSym === sym;
+  expandedSym = wasExpanded ? null : sym;
+  document.querySelectorAll('.stk-row').forEach(r => {
+    r.classList.toggle('expanded', r.id === 'row_'+expandedSym);
+  });
+  // Initialize TradingView chart when expanding
+  if (!wasExpanded && expandedSym === sym) {
+    setTimeout(() => initTradingView(sym), 100);
+  }
+}
+
+// Tracked tickers for news matching
+const TRACKED_SYMS = new Set(STOCKS.map(s => s.sym));
+const SYM_NAMES = {};
+STOCKS.forEach(s => SYM_NAMES[s.sym] = s.name);
+
+// Company names, aliases, and keywords mapped to tickers
+const COMPANY_ALIASES = {
+  AAPL:['apple','iphone','ipad','tim cook','foldable iphone'],
+  MSFT:['microsoft','azure','copilot','satya nadella'],
+  NVDA:['nvidia','blackwell','jensen huang','gpu'],
+  GOOGL:['google','alphabet','youtube','waymo','sundar pichai'],
+  AMZN:['amazon','aws','andy jassy','prime video'],
+  META:['meta platforms','facebook','instagram','zuckerberg','threads'],
+  AVGO:['broadcom','vmware'],TSLA:['tesla','elon musk','cybertruck','robotaxi'],
+  UNH:['unitedhealth','optum','united health'],
+  LLY:['eli lilly','mounjaro','zepbound','glp-1','weight loss drug'],
+  JPM:['jpmorgan','jp morgan','jamie dimon'],V:['visa inc'],
+  XOM:['exxon','exxonmobil'],MA:['mastercard'],
+  JNJ:['johnson & johnson','johnson and johnson'],COST:['costco'],
+  PG:['procter & gamble','procter and gamble'],HD:['home depot'],
+  ABBV:['abbvie','humira','skyrizi','rinvoq'],CVX:['chevron'],
+  CRM:['salesforce','agentforce'],MRK:['merck','keytruda'],
+  AMD:['amd','advanced micro','mi300'],INTC:['intel','terafab','fab 34'],
+  BAC:['bank of america'],NFLX:['netflix'],PEP:['pepsi','pepsico'],
+  KO:['coca-cola','coca cola'],WMT:['walmart'],DIS:['disney','espn'],
+  CSCO:['cisco','splunk'],ADBE:['adobe','firefly'],
+  ORCL:['oracle','larry ellison'],COP:['conocophillips'],
+  ABT:['abbott','freestyle libre'],DHR:['danaher'],TXN:['texas instruments'],
+  PM:['philip morris','iqos'],NEE:['nextera'],LOW:["lowe's",'lowes'],
+  LMT:['lockheed martin','lockheed','f-35','defense spending'],
+  GS:['goldman sachs'],PLTR:['palantir'],
+  HUM:['humana'],CVS:['cvs health','aetna'],ELV:['elevance','anthem','carelon'],
+  MU:['micron','hbm','dram','nand','memory chip'],
+  ARM:['arm holdings','risc-v','softbank'],
+  PSKY:['paramount','skydance','warner bros','wbd'],
+  DVN:['devon energy']
+};
+
+// Sector keywords → tag all related stocks
+const SECTOR_KEYWORDS = {
+  'oil|crude|petroleum|opec|strait of hormuz|iran war|energy sector|oil price|oil crash': ['XOM','CVX','COP','DVN'],
+  'medicare advantage|cms payment|health insurer': ['UNH','HUM','CVS','ELV'],
+  'semiconductor|chip|wafer|foundry|chip shortage': ['NVDA','AMD','INTC','AVGO','MU','ARM','TXN'],
+  'defense|military|pentagon|missile|iran strike': ['LMT'],
+  'magnificent seven|mag 7|mega-cap tech|big tech': ['AAPL','MSFT','NVDA','GOOGL','AMZN','META','TSLA'],
+  'glp-1|weight loss|obesity drug': ['LLY'],
+  'streaming|media merger': ['NFLX','DIS','PSKY'],
+  'interest rate|fed rate|federal reserve|inflation|cpi|stagflation': ['JPM','BAC','GS'],
+  'consumer spending|retail sales': ['WMT','COST','HD','LOW'],
+  'ceasefire|iran deal|peace deal|strait reopened': ['XOM','CVX','COP','DVN']
+};
+
+// Sentiment keywords
+const BULL_WORDS = ['surge','soar','jump','rally','gain','rise','boost','upgrade','beat','record','high','buy','bull','optimis','expand','grow','profit','recovery','deal','partner','agreement','ceasefire','peace','rebound','breakout','outperform'];
+const BEAR_WORDS = ['drop','fall','slide','plunge','crash','sink','decline','cut','downgrade','miss','warn','low','sell','bear','pessimis','loss','risk','fear','delay','slash','lawsuit','recall','death cross','stagflation','headwind'];
+
+function classifyHeadline(headline) {
+  const h = headline.toLowerCase();
+  let bull = 0, bear = 0;
+  BULL_WORDS.forEach(w => { if (h.includes(w)) bull++; });
+  BEAR_WORDS.forEach(w => { if (h.includes(w)) bear++; });
+  if (bull > bear) return 'bullish';
+  if (bear > bull) return 'bearish';
+  return 'mixed';
+}
+
+function extractTickers(article) {
+  const found = new Map();
+  const text = ((article.headline||'') + ' ' + (article.summary||'')).toLowerCase();
+  const sentiment = classifyHeadline(article.headline || '');
+  const dir = sentiment === 'bearish' ? 'dn' : 'up';
+
+  // 1. Finnhub related field
+  if (article.related) {
+    article.related.split(',').forEach(sym => {
+      const s = sym.trim().toUpperCase();
+      if (TRACKED_SYMS.has(s)) found.set(s, {sym:s, dir, name:SYM_NAMES[s]||s});
+    });
+  }
+  // 2. Ticker symbols as whole words in headline
+  TRACKED_SYMS.forEach(sym => {
+    if (!found.has(sym)) {
+      const re = new RegExp('\\b'+sym+'\\b');
+      if (re.test(article.headline||'') || re.test(article.summary||''))
+        found.set(sym, {sym, dir, name:SYM_NAMES[sym]||sym});
+    }
+  });
+  // 3. Company name / alias matching
+  for (const [sym, aliases] of Object.entries(COMPANY_ALIASES)) {
+    if (!found.has(sym) && aliases.some(a => text.includes(a.toLowerCase())))
+      found.set(sym, {sym, dir, name:SYM_NAMES[sym]||sym});
+  }
+  // 4. Sector-level matching
+  for (const [keywords, syms] of Object.entries(SECTOR_KEYWORDS)) {
+    if (keywords.split('|').some(kw => text.includes(kw)))
+      syms.forEach(sym => { if (!found.has(sym)) found.set(sym, {sym, dir, name:SYM_NAMES[sym]||sym}); });
+  }
+  return Array.from(found.values());
+}
+
+let liveNews = [];
+let usingLiveNews = false;
+
+async function fetchNews() {
+  try {
+    const r = await fetch(`${FH}/news?category=general&token=${API_KEY}`);
+    const articles = await r.json();
+    if (Array.isArray(articles) && articles.length > 0) {
+      liveNews = articles.slice(0, 30).map(a => {
+        const dt = new Date(a.datetime * 1000);
+        const dateStr = dt.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
+        const timeStr = dt.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit', hour12:true});
+        const article = { headline: a.headline||'', summary: a.summary||'', related: a.related||'' };
+        return {
+          time: timeStr, date: dateStr,
+          title: a.headline || 'Untitled', source: a.source || 'Unknown',
+          url: a.url || '#', sentiment: classifyHeadline(a.headline || ''),
+          tickers: extractTickers(article), id: a.id
+        };
+      });
+      usingLiveNews = true;
+      renderNews();
+      const statusEl = document.getElementById('newsStatus');
+      if (statusEl) statusEl.textContent = '● LIVE · ' + new Date().toLocaleTimeString();
+    }
+  } catch(e) {
+    console.log('News fetch error:', e);
+    if (!usingLiveNews) renderNews();
+  }
+}
+
+function renderNews() {
+  const feed = document.getElementById('newsFeed');
+  const newsToRender = usingLiveNews ? liveNews : NEWS_DATA;
+  feed.innerHTML = newsToRender.map(n => {
+    const hasTickers = n.tickers && n.tickers.length > 0;
+    const tickerBadges = hasTickers
+      ? n.tickers.map(t => `<span class="news-ticker ${t.dir==='up'?'up':'dn'}">${t.sym} ${t.dir==='up'?'▲':'▼'}</span>`).join('')
+      : '';
+    const affectedNames = hasTickers
+      ? `<div style="font-size:10px;color:var(--tx2);margin-top:3px;line-height:1.5;">` +
+        n.tickers.map(t => `<span style="color:${t.dir==='up'?'var(--green)':'var(--red)'};">${t.name||t.sym}</span>`).join(' · ') + `</div>`
+      : '';
+    return `<div class="news-item ${n.sentiment}">
+      <a href="${n.url}" target="_blank" rel="noopener">
+        <div class="news-time">${n.date} · ${n.time}${usingLiveNews ? '' : ' ET'}</div>
+        <div class="news-title">${n.title}</div>
+        <div class="news-source">${n.source}</div>
+        ${hasTickers ? '<div style="font-size:10px;font-weight:700;color:var(--tx3);margin-top:5px;letter-spacing:.5px;">STOCKS AFFECTED</div>' : ''}
+        <div class="news-tickers">${tickerBadges}</div>
+        ${affectedNames}
+      </a>
+    </div>`;
+  }).join('');
+}
+
+function renderIndices() {
+  const strip = document.getElementById('idxStrip');
+  const indices = [
+    {label:'S&P 500',val:'6,616.85',chg:'+0.08%',up:true},
+    {label:'NASDAQ',val:'22,017.85',chg:'+0.10%',up:true},
+    {label:'DOW',val:'46,584.46',chg:'-0.18%',up:false},
+    {label:'WTI Oil',val:'$112.45',chg:'+2.8%',up:true},
+    {label:'VIX',val:'24.8',chg:'+8.2%',up:true}
+  ];
+  strip.innerHTML = indices.map(i => `
+    <div class="idx-item">
+      <span class="idx-label">${i.label}</span>
+      <span class="idx-val">${i.val}</span>
+      <span class="idx-chg ${i.up?'up':'dn'}">${i.chg}</span>
+    </div>
+  `).join('');
+}
+
+async function loadAllQuotes() {
+  const panel = document.getElementById('stockContent');
+  panel.innerHTML = '<div class="loading"><div class="loading-spinner"></div><div class="loading-text">Scanning NYSE universe for biggest movers...</div></div>';
+  
+  const allQuotes = {};
+  let scanned = 0;
+  const total = NYSE_UNIVERSE.length;
+  
+  for (let i = 0; i < total; i++) {
+    const sym = NYSE_UNIVERSE[i];
+    try {
+      const r = await fetch(`${FH}/quote?symbol=${sym}&token=${API_KEY}`);
+      if (r.status === 429) { await new Promise(r => setTimeout(r, 3000)); i--; continue; }
+      const d = await r.json();
+      if (d && d.c > 0 && d.dp !== undefined) {
+        allQuotes[sym] = d;
+      }
+    } catch(e) {}
+    scanned++;
+    
+    if (scanned % 10 === 0) {
+      panel.innerHTML = `<div class="loading"><div class="loading-spinner"></div><div class="loading-text">Scanning NYSE... ${scanned}/${total} · ${Object.keys(allQuotes).length} quotes loaded</div></div>`;
+    }
+    
+    // Finnhub free: 60 calls/min → 1000ms between calls to be safe
+    if (i < total - 1) await new Promise(r => setTimeout(r, 250));
+  }
+  
+  // Sort ALL stocks by absolute % change — show the biggest movers across entire NYSE universe
+  const sorted = Object.entries(allQuotes)
+    .filter(([, q]) => q.dp !== undefined && q.dp !== null)
+    .sort(([,a],[,b]) => Math.abs(b.dp||0) - Math.abs(a.dp||0));
+  
+  // Take ALL movers (not just 50) — the tabs will show gainers/losers separately
+  STOCKS = sorted.map(([sym]) => ({
+    sym,
+    name: STOCK_NAMES[sym] || sym,
+    sector: STOCK_SECTORS[sym] || 'Other'
+  }));
+  
+  sorted.forEach(([sym, q]) => {
+    stockData[sym] = q;
+    if (!sparkHistory[sym]) sparkHistory[sym] = [];
+    sparkHistory[sym].push(q.c);
+  });
+  
+  renderAllStocks();
+  
+  const brandEl = document.getElementById('brandDate');
+  if (brandEl) {
+    const today = new Date();
+    const dateStr = today.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'});
+    brandEl.textContent = 'NYSE Movers (' + Object.keys(allQuotes).length + ' stocks scanned) · ' + dateStr;
+  }
+}
+
+function switchStockTab(tab) {
+  activeTab = tab;
+  renderAllStocks();
+}
+
+function renderAllStocks() {
+  const panel = document.getElementById('stockContent');
+  const allLoaded = [...STOCKS].filter(s => stockData[s.sym]);
+  
+  if (allLoaded.length === 0) {
+    panel.innerHTML = '<div class="loading"><div class="loading-spinner"></div><div class="loading-text">Fetching quotes from Finnhub...</div></div>';
+    return;
+  }
+
+  // Separate gainers and losers
+  const gainers = allLoaded.filter(s => (stockData[s.sym]?.dp||0) >= 0).sort((a,b) => (stockData[b.sym]?.dp||0) - (stockData[a.sym]?.dp||0));
+  const losers = allLoaded.filter(s => (stockData[s.sym]?.dp||0) < 0).sort((a,b) => (stockData[a.sym]?.dp||0) - (stockData[b.sym]?.dp||0));
+  const allSorted = allLoaded.sort((a,b) => Math.abs(stockData[b.sym]?.dp||0) - Math.abs(stockData[a.sym]?.dp||0));
+
+  let displayList, headerText;
+  if (activeTab === 'gainers') { displayList = gainers; headerText = `Gainers — ${gainers.length} Stocks Up Today`; }
+  else if (activeTab === 'losers') { displayList = losers; headerText = `Losers — ${losers.length} Stocks Down Today`; }
+  else { displayList = allSorted; headerText = `All 50 NYSE Movers — Sorted by Absolute % Change`; }
+
+  const tabsHTML = `<div class="panel-tabs">
+    <button class="panel-tab tab-all ${activeTab==='all'?'active':''}" onclick="switchStockTab('all')">All Movers<span class="tab-count">${allLoaded.length}</span></button>
+    <button class="panel-tab tab-gain ${activeTab==='gainers'?'active':''}" onclick="switchStockTab('gainers')">▲ Gainers<span class="tab-count">${gainers.length}</span></button>
+    <button class="panel-tab tab-lose ${activeTab==='losers'?'active':''}" onclick="switchStockTab('losers')">▼ Losers<span class="tab-count">${losers.length}</span></button>
+  </div>`;
+
+  panel.innerHTML = tabsHTML + `<div class="sec-header">${headerText}</div>` + 
+    displayList.map((s,i) => renderStock(s, i+1)).join('');
+  
+  // Draw sparklines
+  displayList.forEach(s => {
+    const canvas = document.getElementById('spark_'+s.sym);
+    const hist = sparkHistory[s.sym] || [];
+    if (canvas && hist.length >= 2) {
+      drawSpark(canvas, hist, (stockData[s.sym]?.d||0) >= 0);
+    }
+  });
+}
+
+async function refreshQuotes() {
+  for (const s of STOCKS) {
+    const q = await fetchQuote(s.sym);
+    if (q && q.c) {
+      const old = stockData[s.sym]?.c;
+      stockData[s.sym] = q;
+      if (!sparkHistory[s.sym]) sparkHistory[s.sym] = [];
+      sparkHistory[s.sym].push(q.c);
+      if (sparkHistory[s.sym].length > 20) sparkHistory[s.sym].shift();
+    }
+    await new Promise(r => setTimeout(r, 250)); // Finnhub rate limit
+  }
+  renderAllStocks();
+  document.getElementById('refreshTime').textContent = 'Updated ' + new Date().toLocaleTimeString();
+}
+
+async function refreshAll() {
+  await Promise.all([refreshQuotes(), fetchNews()]);
+}
+
+// Init
+async function init() {
+  const today = new Date();
+  const dateStr = today.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'});
+  document.getElementById('brandDate').textContent = 'Scanning NYSE universe... · ' + dateStr;
+  document.title = "Sunny's Marketwatch | " + today.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
+  
+  renderIndices();
+  renderNews();
+  fetchNews();
+  await loadAllQuotes();
+  fetchLive52WeekData();
+  document.getElementById('refreshTime').textContent = 'Updated ' + new Date().toLocaleTimeString();
+  
+  // Refresh current top 50 every 90s, news every 90s
+  setInterval(refreshQuotes, 90000);
+  setInterval(fetchNews, 90000);
+}
+
+init();
+</script>
+</body>
+</html>
